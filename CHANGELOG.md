@@ -3,7 +3,7 @@
 Dates are UTC. One line per release, what changed and why, so a reader of the diff has the
 sentence beside it.
 
-## Unreleased
+## 0.1.0-pre.4
 
 - Breaking: `ShortEntry::attributes` and `NamedEntry::attributes`, the stored byte, are gone from
   the interface. `user_attributes` on both gives the `Attributes` set, which now has `|`, `&` and

@@ -38,11 +38,11 @@ record holds none of them.
 | A falsification record | one patch, applied as the README says, made its harness fail; reverted |
 | Minimum Rust version | builds on 1.88 with the feature; 1.87 refuses with "requires rustc 1.88" |
 | Fuzzing | `cargo +nightly fuzz run file_allocation_table_boot_sector` for 30 seconds, 2.43 million runs, no crash; the run rewrote `fuzz/Cargo.lock` |
-| Its own program | compiled and ran on FAT12, FAT16 (512- and 4096-byte sectors) and FAT32: nested directories with long names, colliding numbered aliases and a non-ASCII name, 300,001 bytes written in pieces and read back, an overwrite, `set_len` shorter and longer, every refusal it tried, rename and move, removal, attributes, label, times, a full root and a full volume, the clean bit and the FAT32 hints, the `embedded-io` traits, an EFI system partition through `VolumeLayout`, a partition it built by hand, a 512-byte buffer, and the footprint sizes |
+| Its own program | compiled and ran on FAT12, FAT16 (512- and 4096-byte sectors) and FAT32: nested directories with long names, colliding numbered aliases and a non-ASCII name, 300,001 bytes written in pieces and read back, an overwrite, `set_len` shorter and longer, every refusal it tried, rename and move, removal, attributes, label, times, a full root and a full volume, the clean bit and the FAT32 hints, the `embedded-io` traits, an Extensible Firmware Interface (EFI) system partition through `VolumeLayout`, a partition it built by hand, a 512-byte buffer, and the footprint sizes |
 | Onto `mkfs.fat` images | FAT12, FAT16 and FAT32 written cleanly; a small FAT32 refused with `LayoutContradictsClusterCount`, then written with `with_small_fat32(true)` |
 | `fsck.fat -n` on its images | clean on all eleven volume images it closed with `mark_clean`; one it dropped without it showed the dirty bit and the stale FAT32 free-cluster hint, as the docs say |
 | Files read beyond README and rustdoc | none opened; `examples/`, `tests/` and `falsifications/` listed by name |
-| Installed by the stranger | nothing: Kani 0.68.0 with CBMC 6.11.0, cargo-fuzz 0.13.2 and dosfstools 4.2 were already present, mtools and `fsck_msdos` absent, so the run again did not test the Kani install path |
+| Installed by the stranger | nothing: Kani 0.68.0 with C Bounded Model Checker (CBMC) 6.11.0, cargo-fuzz 0.13.2 and dosfstools 4.2 were already present, mtools and `fsck_msdos` absent, so the run again did not test the Kani install path |
 
 Kani printed the same two warnings as the earlier runs and still reported success: `use of an
 unstable feature` (`#![feature(register_tool)]`), and `Found the following unsupported

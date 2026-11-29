@@ -6,26 +6,34 @@
 [![minimum Rust version](https://img.shields.io/badge/rust-1.88%2B-blue.svg)](https://github.com/partsfoundry/file_allocation_table/blob/main/Cargo.toml)
 
 File Allocation Table (FAT) volumes as pure computation, in all three widths: FAT12, FAT16 and
-FAT32. The crate reads, writes and formats volumes through a sector interface you implement. It does
-no I/O, needs no allocator (`no_std`), and names no device. It reads and writes the long file
-names that the Virtual File Allocation Table (VFAT) extension adds. Kani, a model checker that
-proves properties for all inputs up to a stated size, checks every function that parses bytes read
-from a disk.
+FAT32. The crate reads, writes and formats volumes, long file names included, through a sector
+interface you implement. It suits code that runs before a heap exists, such as a bootloader or a
+kernel, or any program that reads a disk it cannot trust.
+
+- No I/O, no allocator (`no_std`), no `unsafe`, and no dependency by default.
+- A damaged or hostile image gets an error, never a panic. Kani, a model checker that proves
+  properties for all inputs up to a stated size, checks every function that parses bytes read from
+  a disk. Each proof ships with a patch that breaks the code and makes the proof fail.
+- FAT12, FAT16 and FAT32 write and format with no allocator, on sectors of 512 to 4,096 bytes.
+- The format picks the type and the cluster size from the specification's tables.
+- `VolumeLayout` lays out an Extensible Firmware Interface (EFI) system partition holding one boot
+  file, without a device, in one pass.
+
+[How it differs](#how-it-differs-from-fatfs-embedded-sdmmc-and-hadris-fat) compares it with fatfs,
+embedded-sdmmc and hadris-fat.
 
 ## What it does
 
 - Read. `Volume::open` checks the boot sector, types the volume by its cluster count as the
   specification does, and reads directories, long names, paths and file bytes. A `MasterBootRecord`
-  lists the partitions of a disk. `Partition::restrict_device` shows one partition as a device for
-  `Volume::open`; its `PartitionDevice` has no write path, and the example below wraps the device
-  for writing.
+  lists the partitions of a disk. `Partition::restrict_device` shows one partition as a read-only
+  device for `Volume::open`.
 - Write. Open a `WritableVolume` with a `Clock`; a read-only `Volume` has no write methods and
   takes no clock. Create, write, extend, truncate, rename and remove files; make and remove
   directories; set attributes (read-only, hidden, system, archive); read and change the volume
-  label. A name that is not 8.3 gets long-name slots and a short alias. When only its
-  case keeps a name from 8.3, the alias is the name in upper case, and `readme.txt` gets the short
-  name `README.TXT` and keeps `readme.txt` as its long name. Otherwise the alias is numbered against
-  its directory. The first change clears the clean-shutdown bit, and
+  label. A name that is not 8.3 gets long-name slots and a short alias: `readme.txt` gets
+  `README.TXT`, and a name that differs by more than case gets a numbered alias. The first change
+  clears the clean-shutdown bit, and
   `WritableVolume::mark_clean` sets it again and updates the hints in the FAT32 file system
   information sector.
 - Format. `FormatPlan` lays out an empty volume of any size and sector size (512 to 4096 bytes),
@@ -33,10 +41,8 @@ from a disk.
   and the cluster size by the volume's size from the specification's tables, as Windows does.
   That is FAT12 to about 4 MiB, then FAT16 below 512 MiB with clusters of 1 to 8 KiB. FAT32 takes
   over from there with 4 KiB clusters, growing to 32 KiB above 32 GiB. `mkfs.fat` picks the same
-  FAT32 clusters. `VolumeLayout` lays out the one
-  shape a bootloader needs: a FAT32 Extensible Firmware Interface (EFI) system partition holding one
-  boot file, with 512-byte sectors and 4096-byte clusters. The `efi_system_partition` module holds
-  that shape's constants.
+  FAT32 clusters. `VolumeLayout` lays out the EFI system partition: FAT32, 512-byte sectors,
+  4096-byte clusters and one boot file, with its constants in `efi_system_partition`.
 
 ## EXAMPLES
 
@@ -121,14 +127,10 @@ A documentation test compiles and runs this example. `lookup` splits a path at `
 an empty component, as from a leading, trailing or doubled separator. A name may not end in a dot or
 a space: Windows and Linux strip those, and this crate refuses with `NameRefused` instead. Every write goes through a `WritableVolume`,
 which needs a `Clock`. `NoClock` is the explicit "no time", and the entries it stamps carry the zero
-timestamp. `FormatPlan` formats any FAT volume onto a device, and a `WritableVolume` then writes its
-files. `VolumeLayout` is for one shape, an EFI system partition, written without a device in one
-pass. `VolumeLayout::new` takes a `VolumeLayoutOptions` and a clock. The options hold the total
-sector count, and optionally the hidden sectors, the volume identifier, a label you choose, such as
-`"EFI SYSTEM"`, and the one boot file's name and size. The layout then tells you what every metadata
-sector holds. Write sectors `0..metadata_sectors()` from `fill_sector`, then the file's bytes from
-`file_first_sector()` on, `file_sectors()` long. Without a label the volume has none, and without a
-file it is an empty FAT32 volume.
+timestamp. `VolumeLayout::new` takes a clock and a `VolumeLayoutOptions`: the sector count and, if you
+choose, the hidden sectors, the volume identifier, a label and the boot file's name and size. Write
+sectors `0..metadata_sectors()` from `fill_sector`, then the file's bytes from `file_first_sector()`
+on, `file_sectors()` long.
 
 A `PartitionDevice` only reads, and `Partition::restrict_device` makes one. To write inside a partition, wrap the whole-disk device in a small
 device of your own. It adds the partition's first sector to every index, and the volume opens
@@ -178,11 +180,9 @@ This `Offset` does not stop a write past the partition's last sector, which woul
 partition. A caller that cannot trust the volume's boot sector checks each index against
 `Partition::sector_count` before it writes.
 
-Every error enum is `#[non_exhaustive]`, so a match on one needs a wildcard arm, and a later
-release can add a variant without breaking your code. Every error type implements `Display` and
-`core::error::Error`, with no allocator. A message names its own level only, and `source()` returns
-the error it wraps. A type generic over your device's error displays for any error, and is an
-`Error`, so `?` takes it into a boxed error, when your device's error is one.
+Every error enum is `#[non_exhaustive]`, so a match on one needs a wildcard arm. Every error type
+implements `Display` and `core::error::Error` with no allocator, and `source()` returns the error it
+wraps.
 
 `examples/image.rs` is a host program over an image file. It makes a `std::fs::File` a sector
 device, stamps writes with the host's clock as UTC, and prints a volume's tree.
@@ -202,8 +202,7 @@ The `embedded-io-07` feature, off by default, implements the `embedded-io` 0.7 t
 `FileReader` is `Read` and `Seek`, and a `FileWriter` is `Write` and `Seek`, so a file plugs into
 any crate written against those traits. Turn it on with
 `file_allocation_table = { version = "0.1", features = ["embedded-io-07"] }`, and add
-`embedded-io = "0.7"` beside it to name the traits; the crate does not re-export them. Without the
-feature the crate has no dependency at all. docs.rs builds with the feature on. A later `embedded-io` major version will get a feature of its own beside
+`embedded-io = "0.7"` beside it to name the traits; the crate does not re-export them. docs.rs builds with the feature on. A later `embedded-io` major version will get a feature of its own beside
 this one, so a caller on either version is served.
 
 ```rust,ignore
@@ -262,25 +261,9 @@ host. `Volume::open_with_buffer` with a buffer of 512 bytes, enough for 512-byte
 release build, a thread that formats a volume and then creates a directory and a file, writes
 10,000 bytes, renames, looks up and reads needed about 40 KiB of stack, the volume itself included.
 
-A FAT32 directory holds at most 65,536 entries. In a release build on x86-64, creating 8.3-named
-files one after another in the root of a 1 GiB FAT32 volume held in memory filled it in 255
-seconds, and the next create failed with `DirectoryFull`. The time grows with the square of the
-count: 5,000 entries took 1.7 seconds and 30,000 took 55. A real device adds its own time.
-
-## How it compares
-
-- rust-fatfs (the `fatfs` crate) is the most used FAT crate. It has `std::io` traits, a time
-  provider, code-page conversion for short names and years of users, and this crate's tests
-  compare against it. This crate adds FAT12 writing and formatting under `no_std` with no allocator,
-  no `unsafe`, and a refusal, never a panic, on a hostile image.
-- embedded-sdmmc brings a Secure Digital (SD) card driver, a block cache and `embedded-io` traits, over 512-byte
-  blocks. This crate has no driver. It adds FAT12, long-name creation, a formatter and sector
-  sizes up to 4,096 bytes.
-- hadris-fat is the nearest design: its `hadris-fat-raw` holds codecs free of I/O with Kani proofs,
-  and the family adds exFAT and a checker. This crate reads, writes and formats all three widths
-  in one crate, with a falsification patch for every proof, and lays out an EFI system partition.
-- What this crate lacks: exFAT, `std::io` traits, code-page conversion for short names, and the
-  users the crates above have. It has the `embedded-io` traits behind a feature.
+A FAT32 directory holds at most 65,536 entries, and the next create fails with `DirectoryFull`.
+Filling one in memory took 255 seconds in a release build on x86-64; the time grows with the
+square of the count, as BUGS says.
 
 ## What is proven
 
@@ -398,6 +381,28 @@ one with `cargo +nightly fuzz run <target>`; the weekly fuzz job runs both for a
   `embedded_io::Error` requires that of the error a trait returns. A device whose error is `()`
   keeps the inherent `read`, `write` and `set_position`.
 - exFAT is out of scope; it is a sibling crate's job.
+
+## How it differs from fatfs, embedded-sdmmc and hadris-fat
+
+- fatfs is the most downloaded FAT crate. It has `std::io` traits, a time provider, code-page
+  conversion for short names and years of users. Its last release, 0.3.6 of January 2023, builds
+  under `no_std` only through `core_io` on a nightly compiler, with `unsafe` code, and needs
+  `alloc` for long names. Its main branch, unreleased but republished as `lamfat` 0.4.3, drops
+  `core_io` and `unsafe`, and writes long names and formats FAT12 with no allocator. Against both,
+  this crate adds the proofs, a sector interface in place of I/O traits, and no dependency.
+- embedded-sdmmc 0.10.0 brings a Secure Digital (SD) card driver, a one-block cache and the
+  `embedded-io` traits, with no allocator. It takes 512-byte sectors only, refuses FAT12, creates
+  only 8.3 names, has no formatter and has `unsafe` code.
+- hadris-fat 3.0.0-rc.4, a release candidate (2.5.0 is stable), is the nearest design and the
+  broadest. One crate reads, writes, formats and checks FAT12, FAT16, FAT32 and exFAT, sync or
+  async, and its hadris-fat-raw 0.3.1 holds codecs free of I/O with Kani proofs. Its embedded driver
+  and its formatter need no allocator, but that driver takes 512-byte blocks only, and the `FatFs`
+  driver for other sizes needs `alloc`. hadris-fat-raw implements bytemuck's `unsafe` marker
+  traits, and neither package holds a falsification patch. This crate adds sectors up to 4,096 bytes
+  with no allocator, no `unsafe`, no dependency, a falsification patch per proof and the EFI layout.
+- What this crate lacks: exFAT, a checker, async forms, `std::io` traits, code-page conversion for
+  short names, a driver or a cache, a GUID partition table reader, and the users the crates above
+  have. It has the `embedded-io` traits behind a feature.
 
 ## Minimum Rust version
 

@@ -169,7 +169,7 @@ fn every_sector_the_format_writes_is_whole_and_the_boot_sector_parses_to_the_sam
     format.fill_sector(0, &mut sector).unwrap();
     let boot = BootSector::parse(&sector).unwrap();
     assert_eq!(boot.clusters(), format.clusters());
-    assert_eq!(u64::from(boot.table_sectors()), format.table_sectors());
+    assert_eq!(boot.table_sectors(), format.table_sectors());
     assert_eq!(boot.volume_id(), Some(0x1234_5678));
     // Past the metadata, or into a buffer of the wrong length, nothing is written.
     let mut untouched = [0xAAu8; 512];
@@ -307,7 +307,7 @@ fn every_size_the_format_accepts_parses_back_to_the_same_volume() {
                     assert!(parsed.is_ok(), "{kind:?} cluster {spc} total {total}");
                     let parsed = parsed.unwrap();
                     assert_eq!(parsed.clusters(), g.clusters, "{kind:?} {spc} {total}");
-                    assert_eq!(parsed.first_data_sector(), g.first_data_sector());
+                    assert_eq!(parsed.first_data_sector(), u64::from(g.first_data_sector()));
                 }
                 total += 1 + total / 500;
             }

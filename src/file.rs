@@ -77,7 +77,7 @@ pub enum FileReadError<E> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Span {
     /// The volume-relative sector.
-    pub(crate) sector: u32,
+    pub(crate) sector: u64,
     /// The first byte of the span in that sector.
     pub(crate) offset: usize,
     /// How many bytes, at least 1 and not past the sector's end.
@@ -180,7 +180,7 @@ impl FileCursor {
         let wrong_cluster = FileReadError::Chain(ChainError::NotADataCluster(Cluster(cluster)));
         let sector = boot
             .first_sector_of(cluster)
-            .and_then(|first| first.checked_add(within / sector_bytes))
+            .and_then(|first| first.checked_add(u64::from(within / sector_bytes)))
             .ok_or(wrong_cluster)?;
         let offset = within % sector_bytes;
         let len = (sector_bytes - offset)

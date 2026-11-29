@@ -310,7 +310,7 @@ fn spans(
     size: u32,
     from: u32,
     want: usize,
-) -> ([(u32, usize, usize, u32); 12], usize) {
+) -> ([(u64, usize, usize, u32); 12], usize) {
     let boot = *volume.boot_sector();
     let mut cursor = FileCursor::new(3, size);
     cursor.seek(&boot, from);

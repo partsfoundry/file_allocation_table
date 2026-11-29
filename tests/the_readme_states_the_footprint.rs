@@ -18,22 +18,22 @@ type Device = ();
 fn stated() -> [(&'static str, usize, usize); 11] {
     [
         (
-            "A `Volume` or a `WritableVolume` is 4,216 bytes plus the device",
-            4_216,
+            "A `Volume` or a `WritableVolume` is 4,288 bytes plus the device",
+            4_288,
             size_of::<Volume<Device>>(),
         ),
         (
-            "A `Volume` or a `WritableVolume` is 4,216 bytes plus the device",
-            4_216,
+            "A `Volume` or a `WritableVolume` is 4,288 bytes plus the device",
+            4_288,
             size_of::<WritableVolume<Device, NoClock>>(),
         ),
         (
-            "holds its own buffer, 4,152 bytes each",
-            4_152,
+            "holds its own buffer, 4,160 and 4,152 bytes",
+            4_160,
             size_of::<Directory<'static, Device>>(),
         ),
         (
-            "holds its own buffer, 4,152 bytes each",
+            "holds its own buffer, 4,160 and 4,152 bytes",
             4_152,
             size_of::<FileReader<'static, Device>>(),
         ),

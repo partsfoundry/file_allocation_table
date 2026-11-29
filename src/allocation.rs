@@ -213,21 +213,21 @@ impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> LinksMut for Volume<D, 
 impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES> {
     /// Read volume-relative `sector` into the volume's own buffer, which the cache no longer
     /// describes.
-    fn read_into_buffer(&mut self, sector: u32) -> Result<(), ChainError<D::Error>> {
+    fn read_into_buffer(&mut self, sector: u64) -> Result<(), ChainError<D::Error>> {
         let size = self.boot.sector_size().bytes();
         self.cached = None;
         self.device
-            .read_sector(u64::from(sector), &mut self.buffer[..size])
+            .read_sector(sector, &mut self.buffer[..size])
             .map_err(ChainError::Device)
     }
 
     /// Write the volume's own buffer to volume-relative `sector`. Once the write succeeds the
     /// buffer is that sector's bytes, so the cache holds it.
-    fn write_buffer(&mut self, sector: u32) -> Result<(), ChainError<D::Error>> {
+    fn write_buffer(&mut self, sector: u64) -> Result<(), ChainError<D::Error>> {
         let size = self.boot.sector_size().bytes();
         self.cached = None;
         self.device
-            .write_sector(u64::from(sector), &self.buffer[..size])
+            .write_sector(sector, &self.buffer[..size])
             .map_err(ChainError::Device)?;
         self.cached = Some(sector);
         Ok(())
@@ -347,7 +347,7 @@ impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES>
         }
         self.writer.loaded = true;
         if let Some(sector) = self.boot.file_system_information_sector() {
-            self.read_into_buffer(u32::from(sector))?;
+            self.read_into_buffer(sector)?;
             let size = self.boot.sector_size().bytes();
             if let Ok(info) =
                 FileSystemInformation::parse(&self.buffer[..size], self.boot.clusters())
@@ -469,12 +469,12 @@ impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES>
     /// Write the file system information hints.
     fn write_hints(&mut self) -> Result<(), ChainError<D::Error>> {
         if let Some(sector) = self.boot.file_system_information_sector() {
-            self.read_into_buffer(u32::from(sector))?;
+            self.read_into_buffer(sector)?;
             let size = self.boot.sector_size().bytes();
             let free = self.writer.free_clusters;
             let next = self.writer.next_free;
             if FileSystemInformation::store(&mut self.buffer[..size], free, Some(next)) {
-                self.write_buffer(u32::from(sector))?;
+                self.write_buffer(sector)?;
             }
         }
         self.writer.hints_changed = false;
@@ -539,7 +539,7 @@ impl<D: crate::sector::SectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER
         let size = self.boot.sector_size().bytes();
         let mut buffer = [0u8; BUFFER_BYTES];
         self.device
-            .read_sector(u64::from(sector), &mut buffer[..size])
+            .read_sector(sector, &mut buffer[..size])
             .map_err(ChainError::Device)?;
         self.cached = None;
         Ok(FileSystemInformation::parse(&buffer[..size], self.boot.clusters()).ok())

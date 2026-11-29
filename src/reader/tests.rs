@@ -166,7 +166,7 @@ fn walk<const N: usize>(image: Image, first: u32) -> (Steps<N>, usize) {
 fn the_volume_opens_as_fat12_with_its_cluster_count() {
     let volume = Volume::open(Image::fat12()).unwrap();
     assert_eq!(volume.boot_sector().clusters(), CLUSTERS);
-    assert_eq!(volume.boot_sector().first_data_sector(), FIRST_DATA as u32);
+    assert_eq!(volume.boot_sector().first_data_sector(), FIRST_DATA as u64);
     assert_eq!(volume.into_device().refuse, None);
 }
 

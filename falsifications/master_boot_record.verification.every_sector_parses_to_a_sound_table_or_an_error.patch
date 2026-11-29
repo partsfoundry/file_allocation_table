@@ -9,12 +9,12 @@ Expected to fail: the harness's assertion that a partition ends within 2^32.
 diff --git a/src/master_boot_record.rs b/src/master_boot_record.rs
 --- a/src/master_boot_record.rs
 +++ b/src/master_boot_record.rs
-@@ -177,7 +177,7 @@ impl MasterBootRecord {
+@@ -152,7 +152,7 @@ impl MasterBootRecord {
              if sectors == 0 {
                  return Err(MasterBootRecordError::EmptyPartition { index });
              }
--            if u64::from(first_sector) + u64::from(sectors) > 1 << 32 {
-+            if u64::from(first_sector) + u64::from(sectors) > 1 << 33 {
+-            if first_sector + sectors > 1 << 32 {
++            if first_sector + sectors > 1 << 33 {
                  return Err(MasterBootRecordError::PartitionOverflows { index });
              }
              *slot = Some(Partition {

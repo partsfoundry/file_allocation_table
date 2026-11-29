@@ -72,9 +72,9 @@ impl<E> From<ChainError<E>> for WriteError<E> {
 /// **The table and the data sectors a file write changes.**
 pub(crate) trait Medium: LinksMut {
     /// Read volume-relative `sector`, which is one sector long.
-    fn read_data(&mut self, sector: u32, out: &mut [u8]) -> Result<(), ChainError<Self::Error>>;
+    fn read_data(&mut self, sector: u64, out: &mut [u8]) -> Result<(), ChainError<Self::Error>>;
     /// Write volume-relative `sector` from `data`, which is one sector long.
-    fn write_data(&mut self, sector: u32, data: &[u8]) -> Result<(), ChainError<Self::Error>>;
+    fn write_data(&mut self, sector: u64, data: &[u8]) -> Result<(), ChainError<Self::Error>>;
 
     /// Merge `bytes` into a sector buffer as [`merge_partial`] does. A medium keeps this default;
     /// the chain proof overrides it, because it proves the arithmetic apart from the bytes.
@@ -227,7 +227,7 @@ impl WriteState {
             let within = self.position % per_cluster;
             let sector = boot
                 .first_sector_of(cluster)
-                .and_then(|first| first.checked_add(within / sector_bytes as u32))
+                .and_then(|first| first.checked_add(u64::from(within / sector_bytes as u32)))
                 .ok_or(ChainError::NotADataCluster(Cluster(cluster)))?;
             let offset = (within % sector_bytes as u32) as usize;
             let len = (sector_bytes - offset).min(want - done);

@@ -17,7 +17,7 @@ use crate::reader::Links;
 struct Volume3 {
     table: Model,
     touched: u8,
-    first_data: u32,
+    first_data: u64,
 }
 
 impl Links for Volume3 {
@@ -43,12 +43,12 @@ impl LinksMut for Volume3 {
 }
 
 impl Medium for Volume3 {
-    fn read_data(&mut self, sector: u32, _out: &mut [u8]) -> Result<(), ChainError<()>> {
+    fn read_data(&mut self, sector: u64, _out: &mut [u8]) -> Result<(), ChainError<()>> {
         assert!(sector >= self.first_data && sector < self.first_data + 3);
         Ok(())
     }
 
-    fn write_data(&mut self, sector: u32, _data: &[u8]) -> Result<(), ChainError<()>> {
+    fn write_data(&mut self, sector: u64, _data: &[u8]) -> Result<(), ChainError<()>> {
         assert!(sector >= self.first_data && sector < self.first_data + 3);
         self.touched |= 1 << (sector - self.first_data);
         Ok(())

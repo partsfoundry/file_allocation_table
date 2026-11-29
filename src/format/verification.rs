@@ -38,9 +38,12 @@ fn a_geometry_parses_back_to_itself() {
     let parsed = BootSector::parse(&sector).expect("the reader accepts what the format wrote");
     assert_eq!(parsed.file_allocation_table_type(), kind);
     assert_eq!(parsed.clusters(), geometry.clusters);
-    assert_eq!(parsed.table_sectors(), geometry.table_sectors);
+    assert_eq!(parsed.table_sectors(), u64::from(geometry.table_sectors));
     assert_eq!(parsed.sectors_per_cluster(), cluster_sectors);
-    assert_eq!(parsed.first_data_sector(), geometry.first_data_sector());
+    assert_eq!(
+        parsed.first_data_sector(),
+        u64::from(geometry.first_data_sector())
+    );
     assert_eq!(geometry.first_data_sector() % cluster_sectors, 0);
     let end = u64::from(geometry.first_data_sector())
         + u64::from(geometry.clusters) * u64::from(cluster_sectors);

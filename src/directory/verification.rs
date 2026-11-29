@@ -113,7 +113,7 @@ fn a_directory_reads_only_its_own_sectors() {
                 if root {
                     assert_eq!(sector, 3);
                 } else {
-                    assert!(sector >= first_data && sector < first_data + data_sectors);
+                    assert!(sector >= first_data && sector < first_data + u64::from(data_sectors));
                 }
                 visited += 1;
             }

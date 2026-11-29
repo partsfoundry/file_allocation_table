@@ -67,9 +67,9 @@ fn check(bytes: &[u8], sector: SectorSize) {
     assert_eq!(boot.sector_size(), sector);
     assert_eq!(BootSector::parse(bytes), Ok(boot));
 
-    let total = u64::from(boot.total_sectors());
+    let total = boot.total_sectors();
     let per_cluster = u64::from(boot.sectors_per_cluster());
-    let data_end = u64::from(boot.first_data_sector()) + u64::from(boot.clusters()) * per_cluster;
+    let data_end = boot.first_data_sector() + u64::from(boot.clusters()) * per_cluster;
     assert!(boot.clusters() >= 1 && data_end <= total);
     assert_eq!(
         u64::from(boot.bytes_per_cluster()),
@@ -78,7 +78,7 @@ fn check(bytes: &[u8], sector: SectorSize) {
 
     for index in 0..=boot.table_count() {
         match boot.table_first_sector(index) {
-            Some(first) => assert!(u64::from(first) + u64::from(boot.table_sectors()) <= total),
+            Some(first) => assert!(first + boot.table_sectors() <= total),
             None => assert_eq!(index, boot.table_count()),
         }
     }
@@ -89,7 +89,7 @@ fn check(bytes: &[u8], sector: SectorSize) {
     for cluster in [0, 1, 2, 3, last - 1, last, last + 1, u32::MAX] {
         let is_data = (2..=last).contains(&cluster);
         match boot.cluster_first_sector(Cluster::new(cluster)) {
-            Some(first) => assert!(is_data && u64::from(first) + per_cluster <= total),
+            Some(first) => assert!(is_data && first + per_cluster <= total),
             None => assert!(!is_data),
         }
     }

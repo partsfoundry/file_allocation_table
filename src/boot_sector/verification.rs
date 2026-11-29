@@ -25,9 +25,8 @@ fn what_the_parse_accepts_lies_inside_the_volume() {
     let Ok(boot) = BootSector::parse_with(&sector, either_reading()) else {
         return;
     };
-    let total = u64::from(boot.total_sectors());
-    let tables_end = u64::from(boot.reserved_sectors())
-        + u64::from(boot.table_count()) * u64::from(boot.table_sectors());
+    let total = boot.total_sectors();
+    let tables_end = boot.reserved_sectors() + u64::from(boot.table_count()) * boot.table_sectors();
     assert!(boot.reserved_sectors() >= 1 && boot.table_count() >= 1 && boot.table_sectors() >= 1);
     let data_start = match boot.root_directory() {
         RootDirectory::Region {
@@ -35,12 +34,12 @@ fn what_the_parse_accepts_lies_inside_the_volume() {
             sectors,
             ..
         } => {
-            assert_eq!(u64::from(first_sector), tables_end);
-            u64::from(first_sector) + u64::from(sectors)
+            assert_eq!(first_sector, tables_end);
+            first_sector + sectors
         }
         RootDirectory::Cluster(_) => tables_end,
     };
-    assert_eq!(u64::from(boot.first_data_sector()), data_start);
+    assert_eq!(boot.first_data_sector(), data_start);
     assert!(boot.clusters() >= 1);
     let data_end = data_start + u64::from(boot.clusters()) * u64::from(boot.sectors_per_cluster());
     assert!(data_end <= total);
@@ -85,7 +84,7 @@ fn the_table_has_an_entry_for_every_cluster() {
         FileAllocationTableType::Fat16 => 16,
         FileAllocationTableType::Fat32 => 32,
     };
-    let held = u64::from(boot.table_sectors()) * boot.sector_size().bytes() as u64 * 8;
+    let held = boot.table_sectors() * boot.sector_size().bytes() as u64 * 8;
     assert!((u64::from(boot.clusters()) + 2) * bits <= held);
 }
 
@@ -106,8 +105,8 @@ fn only_a_data_cluster_has_sectors() {
         Some(first) => {
             assert!(is_data);
             assert!(first >= boot.first_data_sector());
-            let end = u64::from(first) + u64::from(boot.sectors_per_cluster());
-            assert!(end <= u64::from(boot.total_sectors()));
+            let end = first + u64::from(boot.sectors_per_cluster());
+            assert!(end <= boot.total_sectors());
         }
         None => assert!(!is_data),
     }

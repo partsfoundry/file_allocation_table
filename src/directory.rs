@@ -272,11 +272,11 @@ pub(crate) type IndexedSlot<E> = Result<(u32, Slot), ChainError<E>>;
 #[derive(Debug, Clone, Copy)]
 enum Source {
     /// The next sector to read and the sector the region ends before.
-    Region { next: u32, end: u32 },
+    Region { next: u64, end: u64 },
     /// The chain, the next sector of the cluster at hand, and how many of its sectors are left.
     Chain {
         walk: Walk,
-        next: u32,
+        next: u64,
         remaining: u32,
     },
 }
@@ -313,7 +313,7 @@ impl Source {
         &mut self,
         links: &mut L,
         boot: &BootSector,
-    ) -> Option<Result<u32, ChainError<L::Error>>> {
+    ) -> Option<Result<u64, ChainError<L::Error>>> {
         match self {
             Source::Region { next, end } => {
                 if *next >= *end {

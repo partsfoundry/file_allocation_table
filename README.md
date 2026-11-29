@@ -347,18 +347,18 @@ one with `cargo +nightly fuzz run <target>`; the weekly fuzz job runs both for a
   writes: measured in memory, one-sector clusters cost 5.0 sector writes per data sector and
   eight-sector clusters cost 1.5. The default cluster grows with the volume, so the higher figure
   falls on a FAT12 volume of a few MiB, or on one formatted with one-sector clusters on purpose.
-- Time. Every writer needs a clock. FAT stores a date and a time of day with no time zone, and the
-  crate expects the clock to supply Coordinated Universal Time (UTC). The crate stores exactly the
-  fields the clock reports and converts nothing, so it cannot check that a clock gives UTC. A reader
-  that treats FAT times as local time, such as Windows, shows a UTC value as local time. A read
-  takes no clock and never writes. `CivilDateTime::new` refuses a date no calendar holds, and a
-  year outside 1980 to 2107 fails with `TimeOutOfRange` before the crate writes a byte. A stored
-  date no calendar holds reads as `None`. A clock that cannot report the time
-  returns `None` and gets the zero timestamp. A write sets the write and access times, a new
-  entry gets its creation time, a rename keeps the times, and a read stamps nothing. An entry's
-  `created`, `modified` and `accessed` read them back: the creation time to the second, the write
-  time to two seconds, and the access date at midnight, since FAT keeps no access time of day. The
-  zero timestamp reads as `None`.
+- Time. Every writer needs a clock. FAT stores a date and time of day with no time zone, and the
+  crate expects the clock to supply Coordinated Universal Time (UTC). The crate stores what the
+  clock reports, so it cannot check that a clock gives UTC. A reader that treats FAT times as
+  local, such as Windows, shows UTC as local time. `CivilDateTime::new` refuses a date no calendar
+  holds, and a year outside 1980 to 2107 fails with `TimeOutOfRange` before the crate writes a
+  byte. A stored date no calendar holds reads as `None`. A clock with no time gives the zero
+  timestamp, which reads back as `None`. A write sets the write and access times, a new entry gets
+  its creation time, a rename keeps the times, and a read takes no clock. An entry's `created`,
+  `modified` and `accessed` read them back: the creation time to the second, the write time to two
+  seconds, and the access date at midnight, since FAT keeps no access time of day. No call sets a
+  time directly; a copy sets the clock to its source's times before `create_file` and before its
+  last `write`.
 - An entry is a copy of its directory slot at the time it was read, and a write does not update it,
   so look the entry up again after a write. Opening a reader or a writer, a rename, a removal or
   an attribute change through a stale entry refuses with `EntryChanged`.

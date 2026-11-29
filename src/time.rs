@@ -173,6 +173,15 @@ impl CivilDateTime {
 /// The crate takes the clock as a type parameter and not as a trait object, so it needs no
 /// allocator and no `dyn` indirection, and a caller's clock is a plain value.
 ///
+/// No call sets an entry's times directly. A copy keeps its source's times through a clock the
+/// caller sets: to the source's creation time before [`WritableVolume::create_file`], and to its
+/// write time before the last [`FileWriter::write`]. An empty write and a
+/// [`FileWriter::set_len`] to the same length leave every time as it was.
+///
+/// [`WritableVolume::create_file`]: crate::WritableVolume::create_file
+/// [`FileWriter::write`]: crate::FileWriter::write
+/// [`FileWriter::set_len`]: crate::FileWriter::set_len
+///
 /// # Examples
 ///
 /// ```

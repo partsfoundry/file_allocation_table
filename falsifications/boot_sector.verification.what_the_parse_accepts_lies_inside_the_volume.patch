@@ -10,12 +10,12 @@ Expected to fail: the harness's `assert!(data_end <= total)`.
 diff --git a/src/boot_sector.rs b/src/boot_sector.rs
 --- a/src/boot_sector.rs
 +++ b/src/boot_sector.rs
-@@ -339,7 +339,7 @@ impl BootSector {
-         let root_first = u64::from(reserved_sectors) + u64::from(tables) * u64::from(table_sectors);
+@@ -363,7 +363,7 @@ impl BootSector {
+         let root_first = reserved_sectors + u64::from(tables) * table_sectors;
          let first_data_sector = root_first + root_sectors;
-         let data_sectors = u64::from(total_sectors)
+         let data_sectors = total_sectors
 -            .checked_sub(first_data_sector)
 +            .checked_sub(root_first)
              .ok_or(ParseError::MetadataPastEnd)?;
-         // Bounded by `total_sectors`, so the conversions to u32 from here on cannot truncate.
+         // Bounded by `total_sectors`, which is at most 2^32 - 1, so the cluster count fits a u32.
          let clusters = (data_sectors >> cluster_shift) as u32;

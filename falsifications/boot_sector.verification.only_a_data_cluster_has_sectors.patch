@@ -9,12 +9,12 @@ Expected to fail: the harness's `assert!(is_data)`.
 diff --git a/src/boot_sector.rs b/src/boot_sector.rs
 --- a/src/boot_sector.rs
 +++ b/src/boot_sector.rs
-@@ -591,7 +591,7 @@ impl BootSector {
+@@ -590,7 +590,7 @@ impl BootSector {
  
      /// [`BootSector::cluster_first_sector`] for a cluster number the crate holds as it was read.
-     pub(crate) const fn first_sector_of(&self, cluster: u32) -> Option<u32> {
+     pub(crate) const fn first_sector_of(&self, cluster: u32) -> Option<u64> {
 -        if cluster < 2 || cluster - 2 >= self.clusters {
 +        if cluster < 2 || cluster - 2 > self.clusters {
              return None;
          }
-         Some(self.first_data_sector + ((cluster - 2) << self.cluster_shift))
+         Some(self.first_data_sector + (((cluster - 2) as u64) << self.cluster_shift))

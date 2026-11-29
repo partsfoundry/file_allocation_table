@@ -8,12 +8,12 @@ Expected to fail: the harness's assertion that the sector asked for is below the
 diff --git a/src/master_boot_record.rs b/src/master_boot_record.rs
 --- a/src/master_boot_record.rs
 +++ b/src/master_boot_record.rs
-@@ -310,7 +310,7 @@ impl<D: SectorDevice> SectorDevice for PartitionDevice<D> {
+@@ -275,7 +275,7 @@ impl<D: SectorDevice> SectorDevice for PartitionDevice<D> {
      }
  
      fn read_sector(&mut self, index: u64, buffer: &mut [u8]) -> Result<(), Self::Error> {
--        if index >= u64::from(self.sectors) {
-+        if index > u64::from(self.sectors) {
+-        if index >= self.sectors {
++        if index > self.sectors {
              return Err(PartitionError::OutsidePartition(index));
          }
          self.device

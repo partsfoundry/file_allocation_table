@@ -15,6 +15,7 @@
 //! partition. The [README](https://github.com/partsfoundry/file_allocation_table#how-it-differs-from-fatfs-embedded-sdmmc-and-hadris-fat)
 //! compares it with fatfs, embedded-sdmmc and hadris-fat.
 //!
+
 //! The reader opens a volume through [`SectorDevice`], a trait the caller implements over any
 //! device that reads whole sectors. [`BootSector::read`] reads and checks the boot sector and its
 //! parameter block (`BPB` in the specification), and types the volume by its cluster count as the

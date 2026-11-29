@@ -277,13 +277,10 @@ fn what_this_crates_mkfs_writes_parses_to_the_same_geometry() {
             FileAllocationTableType::Fat32
         );
         assert_eq!(boot.clusters(), volume.clusters());
-        assert_eq!(boot.table_sectors(), volume.table_sectors());
+        assert_eq!(boot.table_sectors(), u64::from(volume.table_sectors()));
+        assert_eq!(boot.first_data_sector(), volume.first_data_sector());
         assert_eq!(
-            u64::from(boot.first_data_sector()),
-            volume.first_data_sector()
-        );
-        assert_eq!(
-            u64::from(boot.cluster_first_sector(Cluster::new(5)).unwrap()),
+            boot.cluster_first_sector(Cluster::new(5)).unwrap(),
             volume.cluster_first_sector(5)
         );
         assert_eq!(boot.hidden_sectors(), 2048);
@@ -572,7 +569,10 @@ fn every_data_cluster_has_a_sector_and_no_other_number_does() {
     assert_eq!(boot.cluster_first_sector(Cluster::new(2)), Some(164));
     assert_eq!(boot.cluster_first_sector(Cluster::new(3)), Some(168));
     let sector = boot.cluster_first_sector(Cluster::new(last)).unwrap();
-    assert_eq!(sector + boot.sectors_per_cluster(), boot.total_sectors());
+    assert_eq!(
+        sector + u64::from(boot.sectors_per_cluster()),
+        boot.total_sectors()
+    );
     assert_eq!(boot.cluster_first_sector(Cluster::new(last + 1)), None);
     assert_eq!(boot.cluster_first_sector(Cluster::new(u32::MAX)), None);
 }

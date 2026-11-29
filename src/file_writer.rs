@@ -26,14 +26,14 @@ pub(crate) const MOST_SLOTS: u32 = 65_536;
 pub(crate) const FREE: u8 = 0xE5;
 
 impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> Medium for Volume<D, BUFFER_BYTES> {
-    fn read_data(&mut self, sector: u32, out: &mut [u8]) -> Result<(), ChainError<D::Error>> {
+    fn read_data(&mut self, sector: u64, out: &mut [u8]) -> Result<(), ChainError<D::Error>> {
         self.read_sector(sector, out)
     }
 
-    fn write_data(&mut self, sector: u32, data: &[u8]) -> Result<(), ChainError<D::Error>> {
+    fn write_data(&mut self, sector: u64, data: &[u8]) -> Result<(), ChainError<D::Error>> {
         self.cached = None;
         self.device
-            .write_sector(u64::from(sector), data)
+            .write_sector(sector, data)
             .map_err(ChainError::Device)
     }
 }
@@ -70,7 +70,7 @@ impl<D: SectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES> {
         &mut self,
         directory: u32,
         index: u32,
-    ) -> Result<Option<(u32, usize)>, ChainError<D::Error>> {
+    ) -> Result<Option<(u64, usize)>, ChainError<D::Error>> {
         let boot = self.boot;
         let sector_bytes = u64::from(boot.sector_size().bytes() as u32);
         let byte = u64::from(index) * SLOT_BYTES as u64;
@@ -84,11 +84,11 @@ impl<D: SectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES> {
                 },
             ) => {
                 let sector = byte / sector_bytes;
-                if index >= u32::from(entries) || sector >= u64::from(sectors) {
+                if index >= u32::from(entries) || sector >= sectors {
                     return Ok(None);
                 }
                 return Ok(Some((
-                    first_sector + sector as u32,
+                    first_sector + sector,
                     (byte % sector_bytes) as usize,
                 )));
             }
@@ -121,7 +121,7 @@ impl<D: SectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES> {
         let sector = boot
             .first_sector_of(cluster)
             .ok_or(ChainError::NotADataCluster(Cluster(cluster)))?
-            + (within / sector_bytes) as u32;
+            + within / sector_bytes;
         Ok(Some((sector, (within % sector_bytes) as usize)))
     }
 
@@ -235,7 +235,10 @@ impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES>
             .ok_or(ChainError::NotADataCluster(Cluster(cluster)))?;
         let zeros = [0u8; BUFFER_BYTES];
         for sector in 0..boot.sectors_per_cluster() {
-            self.write_data(start + sector, &zeros[..boot.sector_size().bytes()])?;
+            self.write_data(
+                start + u64::from(sector),
+                &zeros[..boot.sector_size().bytes()],
+            )?;
         }
         Ok(())
     }

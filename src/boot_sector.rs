@@ -72,9 +72,9 @@ pub enum RootDirectory {
     /// FAT12 and FAT16: a fixed region between the last table and the first cluster.
     Region {
         /// The volume-relative sector the region begins at.
-        first_sector: u32,
+        first_sector: u64,
         /// How many sectors it spans.
-        sectors: u32,
+        sectors: u64,
         /// How many 32-byte entries it holds.
         entries: u16,
     },
@@ -187,13 +187,13 @@ pub struct BootSector {
     cluster_shift: u32,
     reserved_sectors: u16,
     tables: u8,
-    table_sectors: u32,
-    total_sectors: u32,
+    table_sectors: u64,
+    total_sectors: u64,
     media: u8,
-    hidden_sectors: u32,
+    hidden_sectors: u64,
     file_allocation_table_type: FileAllocationTableType,
     clusters: u32,
-    first_data_sector: u32,
+    first_data_sector: u64,
     root: RootDirectory,
     active_table: Option<u8>,
     file_system_information_sector: Option<u16>,
@@ -341,16 +341,16 @@ impl BootSector {
         }
         let root_entries = get16(sector, 17);
         let total_sectors = match get16(sector, 19) {
-            0 => get32(sector, 32),
-            small => u32::from(small),
+            0 => u64::from(get32(sector, 32)),
+            small => u64::from(small),
         };
         if total_sectors == 0 {
             return Err(ParseError::NoSectors);
         }
         let table_sectors_16 = get16(sector, 22);
         let table_sectors = match table_sectors_16 {
-            0 => get32(sector, 36),
-            small => u32::from(small),
+            0 => u64::from(get32(sector, 36)),
+            small => u64::from(small),
         };
         if table_sectors == 0 {
             return Err(ParseError::NoTableSectors);
@@ -360,14 +360,13 @@ impl BootSector {
         // largest is 65535 + 255 * (2^32 - 1) + 2^16 sectors.
         let root_sectors =
             (u64::from(root_entries) * 32 + sector_size.bytes() as u64 - 1) >> sector_size.shift();
-        let root_first = u64::from(reserved_sectors) + u64::from(tables) * u64::from(table_sectors);
+        let root_first = u64::from(reserved_sectors) + u64::from(tables) * table_sectors;
         let first_data_sector = root_first + root_sectors;
-        let data_sectors = u64::from(total_sectors)
+        let data_sectors = total_sectors
             .checked_sub(first_data_sector)
             .ok_or(ParseError::MetadataPastEnd)?;
-        // Bounded by `total_sectors`, so the conversions to u32 from here on cannot truncate.
+        // Bounded by `total_sectors`, which is at most 2^32 - 1, so the cluster count fits a u32.
         let clusters = (data_sectors >> cluster_shift) as u32;
-        let first_data_sector = first_data_sector as u32;
         if clusters == 0 {
             return Err(ParseError::NoClusters);
         }
@@ -380,7 +379,7 @@ impl BootSector {
         // Clusters 0 and 1 have table entries too, which is why the table needs `clusters + 2`.
         let needed_bits =
             (u64::from(clusters) + 2) * u64::from(file_allocation_table_type.entry_bits());
-        let held_bits = u64::from(table_sectors) << (sector_size.shift() + 3);
+        let held_bits = table_sectors << (sector_size.shift() + 3);
         if needed_bits > held_bits {
             return Err(ParseError::TableTooSmall);
         }
@@ -393,13 +392,13 @@ impl BootSector {
             table_sectors,
             total_sectors,
             media,
-            hidden_sectors: get32(sector, 28),
+            hidden_sectors: u64::from(get32(sector, 28)),
             file_allocation_table_type,
             clusters,
             first_data_sector,
             root: RootDirectory::Region {
-                first_sector: root_first as u32,
-                sectors: root_sectors as u32,
+                first_sector: root_first,
+                sectors: root_sectors,
                 entries: root_entries,
             },
             active_table: None,
@@ -501,7 +500,7 @@ impl BootSector {
     }
 
     /// The volume's sector count, from `BPB_TotSec16` or `BPB_TotSec32`.
-    pub const fn total_sectors(&self) -> u32 {
+    pub const fn total_sectors(&self) -> u64 {
         self.total_sectors
     }
 
@@ -516,13 +515,13 @@ impl BootSector {
     }
 
     /// Sectors in one copy of the table.
-    pub const fn table_sectors(&self) -> u32 {
+    pub const fn table_sectors(&self) -> u64 {
         self.table_sectors
     }
 
     /// The volume-relative sector table `index` begins at, or `None` when the volume has no such
     /// table.
-    pub const fn table_first_sector(&self, index: u8) -> Option<u32> {
+    pub const fn table_first_sector(&self, index: u8) -> Option<u64> {
         if index >= self.tables {
             return None;
         }
@@ -531,8 +530,8 @@ impl BootSector {
 
     /// The volume-relative sector table `index` begins at, for an `index` the caller took from the
     /// live copies, which are always below the table count.
-    pub(crate) const fn table_start(&self, index: u8) -> u32 {
-        self.reserved_sectors as u32 + index as u32 * self.table_sectors
+    pub(crate) const fn table_start(&self, index: u8) -> u64 {
+        self.reserved_sectors as u64 + index as u64 * self.table_sectors
     }
 
     /// The one table a FAT32 volume keeps live, when `BPB_ExtFlags` turns mirroring off; `None`
@@ -542,7 +541,7 @@ impl BootSector {
     }
 
     /// The volume-relative sector cluster 2 begins at.
-    pub const fn first_data_sector(&self) -> u32 {
+    pub const fn first_data_sector(&self) -> u64 {
         self.first_data_sector
     }
 
@@ -558,7 +557,7 @@ impl BootSector {
 
     /// `BPB_HiddSec`: the sectors ahead of the volume on its disk, as the formatter recorded them.
     /// Informational; nothing in this crate reads through it.
-    pub const fn hidden_sectors(&self) -> u32 {
+    pub const fn hidden_sectors(&self) -> u64 {
         self.hidden_sectors
     }
 
@@ -585,16 +584,16 @@ impl BootSector {
     /// **The volume-relative sector `cluster` begins at**, or `None` when `cluster` is not one of
     /// this volume's data clusters (2 to `clusters() + 1`). The cluster's
     /// [`BootSector::sectors_per_cluster`] sectors all lie inside the volume.
-    pub const fn cluster_first_sector(&self, cluster: crate::Cluster) -> Option<u32> {
+    pub const fn cluster_first_sector(&self, cluster: crate::Cluster) -> Option<u64> {
         self.first_sector_of(cluster.get())
     }
 
     /// [`BootSector::cluster_first_sector`] for a cluster number the crate holds as it was read.
-    pub(crate) const fn first_sector_of(&self, cluster: u32) -> Option<u32> {
+    pub(crate) const fn first_sector_of(&self, cluster: u32) -> Option<u64> {
         if cluster < 2 || cluster - 2 >= self.clusters {
             return None;
         }
-        Some(self.first_data_sector + ((cluster - 2) << self.cluster_shift))
+        Some(self.first_data_sector + (((cluster - 2) as u64) << self.cluster_shift))
     }
 }
 

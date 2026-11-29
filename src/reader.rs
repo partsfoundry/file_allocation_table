@@ -75,7 +75,7 @@ pub enum ChainError<E> {
 pub struct Volume<D, const BUFFER_BYTES: usize = { SectorSize::MAXIMUM_BYTES }> {
     pub(crate) device: D,
     pub(crate) boot: BootSector,
-    pub(crate) cached: Option<u32>,
+    pub(crate) cached: Option<u64>,
     pub(crate) buffer: [u8; BUFFER_BYTES],
     /// What the writer keeps between calls; a reader never touches it.
     pub(crate) writer: WriterState,
@@ -231,21 +231,21 @@ impl<D: SectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES> {
     /// passes a sector `BootSector::parse` placed inside the volume.
     pub(crate) fn read_sector(
         &mut self,
-        sector: u32,
+        sector: u64,
         buffer: &mut [u8],
     ) -> Result<(), ChainError<D::Error>> {
         self.device
-            .read_sector(u64::from(sector), buffer)
+            .read_sector(sector, buffer)
             .map_err(ChainError::Device)
     }
 
     /// Make the cache hold table sector `sector`.
-    pub(crate) fn load(&mut self, sector: u32) -> Result<(), ChainError<D::Error>> {
+    pub(crate) fn load(&mut self, sector: u64) -> Result<(), ChainError<D::Error>> {
         if self.cached != Some(sector) {
             self.cached = None;
             let size = self.boot.sector_size().bytes();
             self.device
-                .read_sector(u64::from(sector), &mut self.buffer[..size])
+                .read_sector(sector, &mut self.buffer[..size])
                 .map_err(ChainError::Device)?;
             self.cached = Some(sector);
         }

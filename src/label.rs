@@ -98,7 +98,7 @@ impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES>
         self.write_slot(0, index, &slot)?;
         let mut copies = [Some(0), None];
         if let Some(backup) = self.boot.backup_boot_sector() {
-            copies[1] = Some(u32::from(backup));
+            copies[1] = Some(u64::from(backup));
         }
         let size = self.boot.sector_size().bytes();
         let (signature, at) = Self::boot_label_at(self.boot.file_allocation_table_type());

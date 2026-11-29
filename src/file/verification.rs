@@ -46,7 +46,9 @@ fn a_file_read_stays_inside_its_size_and_its_clusters() {
                 assert!(!failed);
                 assert!(span.length_bytes >= 1 && span.length_bytes <= want);
                 assert!(span.offset + span.length_bytes <= 512);
-                assert!(span.sector >= first_data && span.sector < first_data + data_sectors);
+                assert!(
+                    span.sector >= first_data && span.sector < first_data + u64::from(data_sectors)
+                );
                 assert_eq!(cursor.position(), before + span.length_bytes as u32);
                 assert!(cursor.position() <= size);
             }

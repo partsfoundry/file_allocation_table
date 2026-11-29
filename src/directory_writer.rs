@@ -565,7 +565,7 @@ impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES>
         Medium::write_data(self, first, &sector[..size])?;
         let zeros = [0u8; BUFFER_BYTES];
         for later in 1..boot.sectors_per_cluster() {
-            Medium::write_data(self, first + later, &zeros[..size])?;
+            Medium::write_data(self, first + u64::from(later), &zeros[..size])?;
         }
         Ok(())
     }

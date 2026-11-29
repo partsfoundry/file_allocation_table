@@ -28,14 +28,14 @@ fn every_entry_lies_inside_the_table() {
     };
     assert!(is_data);
     let table = boot.active_table().unwrap_or(0);
-    let first = u64::from(boot.table_first_sector(table).unwrap());
-    let end = first + u64::from(boot.table_sectors());
+    let first = boot.table_first_sector(table).unwrap();
+    let end = first + boot.table_sectors();
     let size = boot.sector_size().bytes();
-    assert!(u64::from(at) >= first && u64::from(at) < end);
+    assert!(at >= first && at < end);
     assert!(within < size);
     if within + entry_bytes(boot.file_allocation_table_type()) > size {
         assert!(boot.file_allocation_table_type() == FileAllocationTableType::Fat12);
-        assert!(u64::from(at) + 1 < end);
+        assert!(at + 1 < end);
     }
 }
 

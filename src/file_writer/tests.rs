@@ -797,8 +797,8 @@ fn an_update_for_a_name_the_slot_no_longer_holds_is_refused_and_writes_nothing()
 }
 
 /// The volume-relative sector of data cluster `cluster` on the test volume.
-fn sector_of(cluster: u32) -> u32 {
-    crate::reader::tests::FIRST_DATA as u32 + cluster - 2
+fn sector_of(cluster: u32) -> u64 {
+    crate::reader::tests::FIRST_DATA as u64 + u64::from(cluster) - 2
 }
 
 #[test]

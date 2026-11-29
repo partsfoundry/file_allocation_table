@@ -14,6 +14,12 @@ sentence beside it.
   one too.
 - Breaking: both image builders take and report sectors as `u64`, and a refused fill says why
   with `FillError`. A format too large for the widths it writes is `FormatError::TooLarge`.
+- Breaking: every public sector count and sector position is a `u64`, as the device, the image
+  builders and `FormatPlan` already had it (ruled 2026-11-29). `BootSector::total_sectors`,
+  `table_sectors`, `table_first_sector`, `first_data_sector`, `hidden_sectors` and
+  `cluster_first_sector`, the two fields of `RootDirectory::Region`, and `Partition::first_sector`
+  and `sector_count` now return `u64`. A per-cluster factor, a cluster number and a byte count keep
+  their types.
 - Breaking: `WritableVolume` no longer dereferences to `Volume`; `get_ref` and `get_mut` lend it,
   spelled as the standard library's `BufReader` spells them.
 - A `Volume`, `WritableVolume`, `Directory` and `FileReader` take the length of their sector

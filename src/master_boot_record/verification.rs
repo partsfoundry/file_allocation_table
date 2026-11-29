@@ -30,10 +30,7 @@ fn every_sector_parses_to_a_sound_table_or_an_error() {
             assert_eq!(partition.is_bootable(), sector[at] == 0x80);
             assert_eq!(partition.partition_type(), sector[at + 4]);
             assert!(partition.sector_count() >= 1);
-            assert!(
-                u64::from(partition.first_sector()) + u64::from(partition.sector_count())
-                    <= u64::from(u32::MAX) + 1
-            );
+            assert!(partition.first_sector() + partition.sector_count() <= u64::from(u32::MAX) + 1);
         }
     }
 }
@@ -68,8 +65,8 @@ fn a_partition_device_reads_only_its_partition() {
     let partition = Partition {
         bootable: kani::any(),
         kind: kani::any(),
-        first_sector,
-        sectors,
+        first_sector: u64::from(first_sector),
+        sectors: u64::from(sectors),
     };
     let mut device = partition.restrict_device(Recorder { asked: None });
     let index: u64 = kani::any();

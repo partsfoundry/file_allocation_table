@@ -55,8 +55,8 @@ pub enum MasterBootRecordError {
 pub struct Partition {
     bootable: bool,
     kind: u8,
-    first_sector: u32,
-    sectors: u32,
+    first_sector: u64,
+    sectors: u64,
 }
 
 impl Partition {
@@ -71,12 +71,12 @@ impl Partition {
     }
 
     /// The partition's first sector, in the device's sectors.
-    pub const fn first_sector(&self) -> u32 {
+    pub const fn first_sector(&self) -> u64 {
         self.first_sector
     }
 
     /// The partition's length in sectors; at least 1.
-    pub const fn sector_count(&self) -> u32 {
+    pub const fn sector_count(&self) -> u64 {
         self.sectors
     }
 
@@ -143,12 +143,16 @@ impl MasterBootRecord {
                 0x80 => true,
                 _ => return Err(MasterBootRecordError::BadStatus { index }),
             };
-            let first_sector = u32::from_le_bytes([entry[8], entry[9], entry[10], entry[11]]);
-            let sectors = u32::from_le_bytes([entry[12], entry[13], entry[14], entry[15]]);
+            let first_sector = u64::from(u32::from_le_bytes([
+                entry[8], entry[9], entry[10], entry[11],
+            ]));
+            let sectors = u64::from(u32::from_le_bytes([
+                entry[12], entry[13], entry[14], entry[15],
+            ]));
             if sectors == 0 {
                 return Err(MasterBootRecordError::EmptyPartition { index });
             }
-            if u64::from(first_sector) + u64::from(sectors) > 1 << 32 {
+            if first_sector + sectors > 1 << 32 {
                 return Err(MasterBootRecordError::PartitionOverflows { index });
             }
             *slot = Some(Partition {
@@ -252,8 +256,8 @@ pub enum PartitionError<E> {
 #[derive(Debug, Clone, Copy)]
 pub struct PartitionDevice<D> {
     device: D,
-    first_sector: u32,
-    sectors: u32,
+    first_sector: u64,
+    sectors: u64,
 }
 
 impl<D> PartitionDevice<D> {
@@ -271,11 +275,11 @@ impl<D: SectorDevice> SectorDevice for PartitionDevice<D> {
     }
 
     fn read_sector(&mut self, index: u64, buffer: &mut [u8]) -> Result<(), Self::Error> {
-        if index >= u64::from(self.sectors) {
+        if index >= self.sectors {
             return Err(PartitionError::OutsidePartition(index));
         }
         self.device
-            .read_sector(u64::from(self.first_sector) + index, buffer)
+            .read_sector(self.first_sector + index, buffer)
             .map_err(PartitionError::Device)
     }
 }

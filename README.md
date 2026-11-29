@@ -166,7 +166,7 @@ impl<D: WritableSectorDevice> WritableSectorDevice for Offset<D> {
 
 /// Make a file in the volume inside `partition`, which `MasterBootRecord::partitions` yielded.
 fn create_in_partition<D: WritableSectorDevice>(disk: D, partition: Partition) {
-    let first = u64::from(partition.first_sector());
+    let first = partition.first_sector();
     let Ok(mut volume) = WritableVolume::open(Offset { device: disk, first }, NoClock) else {
         return;
     };
@@ -253,9 +253,9 @@ nearest its meaning: a full volume is `WriteZero`, as `embedded_io::Write` asks,
 ## Footprint
 
 The crate allocates nothing; every byte below lives where the caller puts the value or on the stack
-of the call. A `Volume` or a `WritableVolume` is 4,216 bytes plus the device, most of it one sector
+of the call. A `Volume` or a `WritableVolume` is 4,256 bytes plus the device, most of it one sector
 buffer of 4,096 bytes, the largest sector size. A `Directory` or a `FileReader` borrows the volume
-and holds its own buffer, 4,152 bytes each. A `FileWriter` is 96 bytes, a `NamedEntry` 576 (it
+and holds its own buffer, 4,160 and 4,152 bytes. A `FileWriter` is 96 bytes, a `NamedEntry` 576 (it
 holds the long name), a `FormatPlan` 64 and a `VolumeLayout` 624. These are the sizes on a 64-bit
 host. `Volume::open_with_buffer` with a buffer of 512 bytes, enough for 512-byte sectors, takes
 3,584 bytes off the volume, each `Directory` and each `FileReader`. The write paths put sector-sized arrays on the stack for each call. Measured on x86-64 in a

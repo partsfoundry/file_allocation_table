@@ -85,7 +85,7 @@ impl TableEntry {
 /// entry starting at the last byte of a sector ends in the next one, which also lies inside the
 /// table: `BootSector::parse` refuses a table too short to hold an entry for every cluster.
 #[cfg(any(kani, test))]
-pub(crate) fn entry_position(boot: &BootSector, cluster: u32) -> Option<(u32, usize)> {
+pub(crate) fn entry_position(boot: &BootSector, cluster: u32) -> Option<(u64, usize)> {
     boot.first_sector_of(cluster)?;
     raw_position_in(boot, cluster, boot.active_table().unwrap_or_default())
 }
@@ -93,7 +93,7 @@ pub(crate) fn entry_position(boot: &BootSector, cluster: u32) -> Option<(u32, us
 /// Where table entry `index` starts in table copy `table`, for any index the table holds: the two
 /// reserved entries 0 and 1 as well as the data clusters'. The caller passes only indices below
 /// `clusters() + 2`, which `BootSector::parse` guarantees the table covers.
-pub(crate) fn raw_position_in(boot: &BootSector, cluster: u32, table: u8) -> Option<(u32, usize)> {
+pub(crate) fn raw_position_in(boot: &BootSector, cluster: u32, table: u8) -> Option<(u64, usize)> {
     let first = boot.table_first_sector(table)?;
     let (sector, within) = offset_in_table(boot, cluster);
     Some((first + sector, within))
@@ -102,7 +102,7 @@ pub(crate) fn raw_position_in(boot: &BootSector, cluster: u32, table: u8) -> Opt
 /// Where table entry `cluster` starts inside any copy of the table: the sector counted from the
 /// copy's first sector, and the byte within that sector. Every copy has the same layout, so the
 /// answer holds for all of them.
-pub(crate) fn offset_in_table(boot: &BootSector, cluster: u32) -> (u32, usize) {
+pub(crate) fn offset_in_table(boot: &BootSector, cluster: u32) -> (u64, usize) {
     let cluster = u64::from(cluster);
     let offset = match boot.file_allocation_table_type() {
         FileAllocationTableType::Fat12 => cluster + cluster / 2,
@@ -110,11 +110,7 @@ pub(crate) fn offset_in_table(boot: &BootSector, cluster: u32) -> (u32, usize) {
         FileAllocationTableType::Fat32 => cluster * 4,
     };
     let shift = boot.sector_size().shift();
-    // Inside the table, by the parse's check, so the sector number fits a u32.
-    (
-        (offset >> shift) as u32,
-        (offset & ((1 << shift) - 1)) as usize,
-    )
+    (offset >> shift, (offset & ((1 << shift) - 1)) as usize)
 }
 
 /// The entry for `cluster` from the bytes that hold it: `low` the first byte, `high` the rest, as

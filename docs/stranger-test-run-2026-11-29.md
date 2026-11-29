@@ -98,7 +98,7 @@ feature, 35 harnesses at about 5 gigabytes, Kani 0.68.0, a falsification patch f
 harness, `cargo test` well under a minute, `--nocapture` naming the skipped tools, the default
 type and cluster table at 8, 64 and 600 MiB, sector sizes to 4,096 bytes, the `README.TXT` alias
 with its kept long name, numbered aliases, `NameRefused` on a trailing dot or space, `lookup`
-ignoring case, the `embedded-io` seek behaviour, `TimeOutOfRange` before any write,
+ignoring case, the `embedded-io` seek behavior, `TimeOutOfRange` before any write,
 `EntryChanged`, `DirectoryFull` on a fixed root, `mark_clean` and the dirty bit, the small FAT32
 refusal, writes onto `mkfs.fat` volumes, every footprint size, and the `Offset` pattern.
 

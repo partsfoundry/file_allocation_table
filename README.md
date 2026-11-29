@@ -6,26 +6,35 @@
 [![minimum Rust version](https://img.shields.io/badge/rust-1.88%2B-blue.svg)](https://github.com/partsfoundry/file_allocation_table/blob/main/Cargo.toml)
 
 File Allocation Table (FAT) volumes as pure computation, in all three widths: FAT12, FAT16 and
-FAT32. The crate reads, writes and formats volumes through a sector interface you implement. It does
-no I/O, needs no allocator (`no_std`), and names no device. It reads and writes the long file
-names that the Virtual File Allocation Table (VFAT) extension adds. Kani, a model checker that
-proves properties for all inputs up to a stated size, checks every function that parses bytes read
-from a disk.
+FAT32. The crate reads, writes and formats volumes, long file names included, through a sector
+interface you implement. It suits code that runs before a heap exists, such as a bootloader or a
+kernel, or any program that reads a disk it cannot trust.
+
+- No I/O, no allocator (`no_std`), no `unsafe`, and no dependency by default.
+- Kani, a model checker, proves the on-disk parsers free of panics and out-of-bounds reads over
+  inputs up to a stated size: boot sector, table entries, directory slots, long names,
+  partition table and file system information sector. Each proof ships with a patch that breaks
+  the code and makes the proof fail.
+- FAT12, FAT16 and FAT32 write and format with no allocator, on sectors of 512 to 4,096 bytes.
+- The format picks the type and the cluster size from the specification's tables.
+- `VolumeLayout` lays out an Extensible Firmware Interface (EFI) system partition holding one boot
+  file, without a device, in one pass.
+
+[How it differs](#how-it-differs-from-fatfs-embedded-sdmmc-and-hadris-fat) compares it with fatfs,
+embedded-sdmmc and hadris-fat.
 
 ## What it does
 
 - Read. `Volume::open` checks the boot sector, types the volume by its cluster count as the
   specification does, and reads directories, long names, paths and file bytes. A `MasterBootRecord`
-  lists the partitions of a disk. `Partition::restrict_device` shows one partition as a device for
-  `Volume::open`; its `PartitionDevice` has no write path, and the example below wraps the device
-  for writing.
+  lists the partitions of a disk. `Partition::restrict_device` shows one partition as a read-only
+  device for `Volume::open`.
 - Write. Open a `WritableVolume` with a `Clock`; a read-only `Volume` has no write methods and
   takes no clock. Create, write, extend, truncate, rename and remove files; make and remove
   directories; set attributes (read-only, hidden, system, archive); read and change the volume
-  label. A name that is not 8.3 gets long-name slots and a short alias. When only its
-  case keeps a name from 8.3, the alias is the name in upper case, and `readme.txt` gets the short
-  name `README.TXT` and keeps `readme.txt` as its long name. Otherwise the alias is numbered against
-  its directory. The first change clears the clean-shutdown bit, and
+  label. A name that is not 8.3 gets long-name slots and a short alias: `readme.txt` gets
+  `README.TXT`, and a name that differs by more than case gets a numbered alias. The first change
+  clears the clean-shutdown bit, and
   `WritableVolume::mark_clean` sets it again and updates the hints in the FAT32 file system
   information sector.
 - Format. `FormatPlan` lays out an empty volume of any size and sector size (512 to 4096 bytes),
@@ -33,10 +42,9 @@ from a disk.
   and the cluster size by the volume's size from the specification's tables, as Windows does.
   That is FAT12 to about 4 MiB, then FAT16 below 512 MiB with clusters of 1 to 8 KiB. FAT32 takes
   over from there with 4 KiB clusters, growing to 32 KiB above 32 GiB. `mkfs.fat` picks the same
-  FAT32 clusters. `VolumeLayout` lays out the one
-  shape a bootloader needs: a FAT32 Extensible Firmware Interface (EFI) system partition holding one
-  boot file, with 512-byte sectors and 4096-byte clusters. The `efi_system_partition` module holds
-  that shape's constants.
+  FAT32 clusters. `VolumeLayout` lays out the EFI system partition: FAT32, 512-byte sectors,
+  4096-byte clusters and one boot file, with its constants in `efi_system_partition`. It needs
+  at least 65,525 clusters, about 256 MiB, and refuses a smaller partition with `NotFat32`.
 
 ## EXAMPLES
 
@@ -117,18 +125,14 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
 }
 ```
 
-A documentation test compiles and runs this example. `lookup` splits a path at `/` or `\` and skips
+`cargo run --example memory` runs this example, `examples/memory.rs`, as does a documentation test. `lookup` splits a path at `/` or `\` and skips
 an empty component, as from a leading, trailing or doubled separator. A name may not end in a dot or
 a space: Windows and Linux strip those, and this crate refuses with `NameRefused` instead. Every write goes through a `WritableVolume`,
 which needs a `Clock`. `NoClock` is the explicit "no time", and the entries it stamps carry the zero
-timestamp. `FormatPlan` formats any FAT volume onto a device, and a `WritableVolume` then writes its
-files. `VolumeLayout` is for one shape, an EFI system partition, written without a device in one
-pass. `VolumeLayout::new` takes a `VolumeLayoutOptions` and a clock. The options hold the total
-sector count, and optionally the hidden sectors, the volume identifier, a label you choose, such as
-`"EFI SYSTEM"`, and the one boot file's name and size. The layout then tells you what every metadata
-sector holds. Write sectors `0..metadata_sectors()` from `fill_sector`, then the file's bytes from
-`file_first_sector()` on, `file_sectors()` long. Without a label the volume has none, and without a
-file it is an empty FAT32 volume.
+timestamp. `VolumeLayout::new` takes a clock and a `VolumeLayoutOptions`: the sector count and, if you
+choose, the hidden sectors, the volume identifier, a label and the boot file's name and size. Write
+sectors `0..metadata_sectors()` from `fill_sector`, then the file's bytes from `file_first_sector()`
+on, `file_sectors()` long.
 
 A `PartitionDevice` only reads, and `Partition::restrict_device` makes one. To write inside a partition, wrap the whole-disk device in a small
 device of your own. It adds the partition's first sector to every index, and the volume opens
@@ -178,32 +182,84 @@ This `Offset` does not stop a write past the partition's last sector, which woul
 partition. A caller that cannot trust the volume's boot sector checks each index against
 `Partition::sector_count` before it writes.
 
-Every error enum is `#[non_exhaustive]`, so a match on one needs a wildcard arm, and a later
-release can add a variant without breaking your code. Every error type implements `Display` and
-`core::error::Error`, with no allocator. A message names its own level only, and `source()` returns
-the error it wraps. A type generic over your device's error displays for any error, and is an
-`Error`, so `?` takes it into a boxed error, when your device's error is one.
+Every error enum is `#[non_exhaustive]`, so a match on one needs a wildcard arm. Every error type
+implements `Display` and `core::error::Error` with no allocator, and `source()` returns the error it
+wraps.
 
 `examples/image.rs` is a host program over an image file. It makes a `std::fs::File` a sector
 device, stamps writes with the host's clock as UTC, and prints a volume's tree.
 
-The commands read and write paths relative to the current directory, so run them from a scratch
-directory. `format disk.img 64` makes a 64 MiB image.
+The commands read and write paths relative to the current directory. From a scratch directory,
+point `cargo` at this crate's manifest. `format disk.img 64` makes a 64 MiB image.
 
 ```sh
-cargo run --example image -- format disk.img 64
-cargo run --example image -- put disk.img notes.txt
-cargo run --example image -- list disk.img
+crate=path/to/file_allocation_table
+cargo run --manifest-path "$crate/Cargo.toml" --example image -- format disk.img 64
+cargo run --manifest-path "$crate/Cargo.toml" --example image -- put disk.img notes.txt
+cargo run --manifest-path "$crate/Cargo.toml" --example image -- list disk.img
 ```
+
+## What is proven
+
+Kani harnesses prove, over every input they can unroll, the properties below.
+
+`cargo build` builds the crate and `cargo test` runs its unit tests, integration tests and
+documentation tests in well under a minute. The proofs need Kani, which `rustup` does not install.
+Run `cargo install --locked kani-verifier --version 0.68.0`, then `cargo kani setup`. The setup
+step downloads a model checker, so it needs network access. CI uses version 0.68.0, and another
+version may verify differently. `cargo kani setup` also installs the nightly toolchain that Kani pins. After that, `cargo kani` from the
+crate's directory runs all 35 harnesses, one at a time; the whole run takes 15 to 30 minutes and
+needs about 5 gigabytes of memory. Kani warns of two unsupported constructs, `caller_location` and
+a foreign function; a harness fails if it can reach either, so a passing run shows it cannot. `cargo kani --harness <name>` runs one. A test fails when that count and the source differ.
+
+- Hostile input. No parse step panics or reads outside the volume: the boot sector and its
+  geometry fields for every 512-byte sector, with or without `with_small_fat32`, FAT entries,
+  directory slots, long-name runs, the partition table and the file system information sector. A cluster chain walk cannot loop. It ends
+  within the volume's cluster count.
+- Writes. A stored table entry reads back and disturbs nothing else. Allocation takes one free
+  cluster and changes nothing else. A release frees only the chain it received and never a bad
+  cluster. A cut keeps exactly the head of the chain. A partial sector write keeps the head, zeroes
+  the slack and lands the bytes. A write extends the chain to the size it needs.
+- Names. The long-name checksum equals the specification's loop for every short name. Every
+  long-name run is well formed. Every alias is a legal short name that carries its number, and
+  reads back to that number, which is how one read of a directory finds every number taken. The
+  first free number of an alias window is the least one not marked. The finder takes the first
+  run of free slots.
+- Format. A geometry the format computes parses back as the same type, clusters, table size
+  and data start.
+- Attributes and labels. Setting attributes changes the four user bits and nothing else, and
+  never makes a long-name piece; an accepted label is legal bytes then spaces.
+
+Each harness has a falsification record at `falsifications/<module.path>.<harness>.patch`. Applying
+it with `patch -p1 --no-backup-if-mismatch` from the crate root (the flag stops an offset from leaving a `.orig` file beside the source) makes that harness fail at its own assertion, which shows
+the proof checks something. Kani bounds what it unrolls: the model volumes are a few clusters, and
+the format proof covers clusters of 1 to 8 sectors. The tests against rust-fatfs cover whole images.
+
+The tests compare against rust-fatfs (the `lamfat` dev-dependency), an independent FAT library.
+Each library writes trees on FAT12, FAT16 and FAT32 volumes, and the other must read them, name for
+name and byte for byte. If the host has `fsck.fat` or `fsck_msdos`, every image must pass
+`fsck -n`. If the host has `mkfs.fat`, its FAT12 and FAT16 volumes take this crate's writer, and
+so does a FAT32 volume under 65525 clusters opened with `with_small_fat32`. If the host has mtools,
+it lists and reads what this crate writes, and this crate reads and writes beside what `mmd` and
+`mcopy` write. On a host without one of these tools, its tests pass without comparing;
+`cargo test -- --nocapture` prints which ones it skipped. The crate reads two FAT32 images that a macOS host formatted and wrote, to their
+recorded hashes. An ignored test, `cargo test -- --ignored`, writes an EFI
+image. On macOS, `fsck_msdos` checks it and `hdiutil` attaches it to read it back; elsewhere it
+only writes it.
+
+Two cargo-fuzz targets in the repository's `fuzz/` directory, which the crates.io package leaves
+out, reach what the proofs bound. `file_allocation_table_boot_sector` reads an arbitrary volume at
+each sector size and walks its directories, chains and files. `file_allocation_table_writer` runs
+arbitrary writes, renames and removals on a hostile image or on a volume the crate formatted. Run
+one with `cargo +nightly fuzz run <target>`; the weekly fuzz job runs both for a bounded time.
 
 ## The embedded-io traits
 
 The `embedded-io-07` feature, off by default, implements the `embedded-io` 0.7 traits: a
 `FileReader` is `Read` and `Seek`, and a `FileWriter` is `Write` and `Seek`, so a file plugs into
 any crate written against those traits. Turn it on with
-`file_allocation_table = { version = "0.1", features = ["embedded-io-07"] }`, and add
-`embedded-io = "0.7"` beside it to name the traits; the crate does not re-export them. Without the
-feature the crate has no dependency at all. docs.rs builds with the feature on. A later `embedded-io` major version will get a feature of its own beside
+`features = ["embedded-io-07"]` on the dependency, and add `embedded-io = "0.7"` beside it to name
+the traits; the crate does not re-export them. docs.rs builds with the feature on. A later `embedded-io` major version will get a feature of its own beside
 this one, so a caller on either version is served.
 
 ```rust,ignore
@@ -242,13 +298,10 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
 }
 ```
 
-`cargo test --features embedded-io-07` runs this example and the trait tests; plain `cargo test`
-leaves them out. Each trait method calls the inherent method of the
-same purpose. A seek past the end of a file stops at its end and returns that position, and a seek
-before the start fails with `SeekBeforeStart` and moves nothing. `flush` has nothing to do, since
-every write rewrites the directory entry before it returns. Each error reports the `ErrorKind`
-nearest its meaning: a full volume is `WriteZero`, as `embedded_io::Write` asks, a damaged chain is
-`InvalidData`, a read-only file is `PermissionDenied`, and the device's own error is `Other`.
+`cargo test --features embedded-io-07` runs a copy of this example in
+`tests/the_embedded_io_traits_read_write_and_seek.rs`, and that file's
+`the_readme_carries_this_example` test holds the two copies equal. Each trait method calls the
+inherent method of the same purpose; docs.rs gives the seek rules and the `ErrorKind` of each error.
 
 ## Footprint
 
@@ -262,77 +315,9 @@ host. `Volume::open_with_buffer` with a buffer of 512 bytes, enough for 512-byte
 release build, a thread that formats a volume and then creates a directory and a file, writes
 10,000 bytes, renames, looks up and reads needed about 40 KiB of stack, the volume itself included.
 
-A FAT32 directory holds at most 65,536 entries. In a release build on x86-64, creating 8.3-named
-files one after another in the root of a 1 GiB FAT32 volume held in memory filled it in 255
-seconds, and the next create failed with `DirectoryFull`. The time grows with the square of the
-count: 5,000 entries took 1.7 seconds and 30,000 took 55. A real device adds its own time.
-
-## How it compares
-
-- rust-fatfs (the `fatfs` crate) is the most used FAT crate. It has `std::io` traits, a time
-  provider, code-page conversion for short names and years of users, and this crate's tests
-  compare against it. This crate adds FAT12 writing and formatting under `no_std` with no allocator,
-  no `unsafe`, and a refusal, never a panic, on a hostile image.
-- embedded-sdmmc brings a Secure Digital (SD) card driver, a block cache and `embedded-io` traits, over 512-byte
-  blocks. This crate has no driver. It adds FAT12, long-name creation, a formatter and sector
-  sizes up to 4,096 bytes.
-- hadris-fat is the nearest design: its `hadris-fat-raw` holds codecs free of I/O with Kani proofs,
-  and the family adds exFAT and a checker. This crate reads, writes and formats all three widths
-  in one crate, with a falsification patch for every proof, and lays out an EFI system partition.
-- What this crate lacks: exFAT, `std::io` traits, code-page conversion for short names, and the
-  users the crates above have. It has the `embedded-io` traits behind a feature.
-
-## What is proven
-
-Kani harnesses prove, over every input they can unroll, the properties below.
-
-`cargo build` builds the crate and `cargo test` runs its unit tests, integration tests and
-documentation tests in well under a minute. The proofs need Kani, which `rustup` does not install.
-Run `cargo install --locked kani-verifier --version 0.68.0`, then `cargo kani setup`. The setup
-step downloads a model checker, so it needs network access. CI uses version 0.68.0, and another
-version may verify differently. `cargo kani setup` also installs the nightly toolchain that Kani pins. After that, `cargo kani` from the
-crate's directory runs all 35 harnesses, one at a time; the whole run takes 10 to 20 minutes and
-needs about 5 gigabytes of memory. `cargo kani --harness <name>` runs one. A test fails when that count and the source differ.
-
-- Hostile input. No parse step panics or reads outside the volume: the boot sector and its
-  geometry fields for every 512-byte sector, with or without `with_small_fat32`, FAT entries,
-  directory slots, long-name runs, the partition table and the file system information sector. A cluster chain walk cannot loop. It ends
-  within the volume's cluster count.
-- Writes. A stored table entry reads back and disturbs nothing else. Allocation takes one free
-  cluster and changes nothing else. A release frees only the chain it received and never a bad
-  cluster. A cut keeps exactly the head of the chain. A partial sector write keeps the head, zeroes
-  the slack and lands the bytes. A write extends the chain to the size it needs.
-- Names. The long-name checksum equals the specification's loop for every short name. Every
-  long-name run is well formed. Every alias is a legal short name that carries its number, and
-  reads back to that number, which is how one read of a directory finds every number taken. The
-  first free number of an alias window is the least one not marked. The finder takes the first
-  run of free slots.
-- Format. A geometry the format computes parses back as the same type, clusters, table size
-  and data start.
-- Attributes and labels. Setting attributes changes the four user bits and nothing else, and
-  never makes a long-name piece; an accepted label is legal bytes then spaces.
-
-Each harness has a falsification record at `falsifications/<module.path>.<harness>.patch`. Applying
-it with `patch -p1 --no-backup-if-mismatch` from the crate root (the flag stops an offset from leaving a `.orig` file beside the source) makes that harness fail at its own assertion, which shows
-the proof checks something. Kani bounds what it unrolls: the model volumes are a few clusters, and
-the format proof covers clusters of 1 to 8 sectors. The tests against rust-fatfs cover whole images.
-
-The tests compare against rust-fatfs (the `lamfat` dev-dependency), an independent FAT library.
-Each library writes trees on FAT12, FAT16 and FAT32 volumes, and the other must read them, name for
-name and byte for byte. If the host has `fsck.fat` or `fsck_msdos`, every image must pass
-`fsck -n`. If the host has `mkfs.fat`, its FAT12 and FAT16 volumes take this crate's writer, and
-so does a FAT32 volume under 65525 clusters opened with `with_small_fat32`. If the host has mtools,
-it lists and reads what this crate writes, and this crate reads and writes beside what `mmd` and
-`mcopy` write. On a host without one of these tools, its tests pass without comparing;
-`cargo test -- --nocapture` prints which ones it skipped. The crate reads two FAT32 images that a macOS host formatted and wrote, to their
-recorded hashes. An ignored test has the host's own driver read an image
-(`cargo test -- --ignored`, on macOS).
-
-Two cargo-fuzz targets in the repository's `fuzz/` directory, which the crates.io package leaves
-out, reach what the proofs bound. `file_allocation_table_boot_sector` reads an arbitrary volume at
-each sector size and walks its directories, chains and files. `file_allocation_table_writer` runs
-arbitrary writes, renames and removals on a hostile image or on a volume the crate formatted. Run
-one with `cargo +nightly fuzz run <target>`; the weekly fuzz job runs both for a bounded time.
+A FAT32 directory holds at most 65,536 entries, and the next create fails with `DirectoryFull`.
+Filling one in memory took 255 seconds in a release build on x86-64; the time grows with the
+square of the count, as BUGS says.
 
 ## BUGS
 
@@ -398,6 +383,28 @@ one with `cargo +nightly fuzz run <target>`; the weekly fuzz job runs both for a
   `embedded_io::Error` requires that of the error a trait returns. A device whose error is `()`
   keeps the inherent `read`, `write` and `set_position`.
 - exFAT is out of scope; it is a sibling crate's job.
+
+## How it differs from fatfs, embedded-sdmmc and hadris-fat
+
+- fatfs is the most downloaded FAT crate. It has `std::io` traits, a time provider, code-page
+  conversion for short names and years of users. Its last release, 0.3.6 of January 2023, builds
+  under `no_std` only through `core_io` on a nightly compiler, with `unsafe` code, and needs
+  `alloc` for long names. Its main branch, unreleased but republished as `lamfat` 0.4.3, drops
+  `core_io` and `unsafe`, and writes long names and formats FAT12 with no allocator. Against both,
+  this crate adds the proofs, a sector interface in place of I/O traits, and no dependency.
+- embedded-sdmmc 0.10.0 brings a Secure Digital (SD) card driver, a one-block cache and the
+  `embedded-io` traits, with no allocator. It takes 512-byte sectors only, refuses FAT12, creates
+  only 8.3 names, has no formatter and has `unsafe` code.
+- hadris-fat 3.0.0-rc.4, a release candidate (2.5.0 is stable), is the nearest design and the
+  broadest. One crate reads, writes, formats and checks FAT12, FAT16, FAT32 and exFAT, sync or
+  async, and its hadris-fat-raw 0.3.1 holds codecs free of I/O with Kani proofs. Its embedded driver
+  and its formatter need no allocator, but that driver takes 512-byte blocks only, and the `FatFs`
+  driver for other sizes needs `alloc`. hadris-fat-raw implements bytemuck's `unsafe` marker
+  traits, and neither package holds a falsification patch. This crate adds sectors up to 4,096 bytes
+  with no allocator, no `unsafe`, no dependency, a falsification patch per proof and the EFI layout.
+- What this crate lacks: exFAT, a checker, async forms, `std::io` traits, code-page conversion for
+  short names, a driver or a cache, a partition table writer, a GUID partition table reader, and the users the crates above
+  have. It has the `embedded-io` traits behind a feature.
 
 ## Minimum Rust version
 

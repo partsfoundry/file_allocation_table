@@ -1,5 +1,6 @@
-//! **VFAT long names**: the short alias a long name still needs, the checksum that binds the two,
-//! and the run of long-name entries that goes ahead of the short entry in a directory. Microsoft's
+//! **Virtual File Allocation Table (VFAT) long names**: the short alias a long name still needs,
+//! the checksum that binds the two, and the run of long-name entries that goes ahead of the short
+//! entry in a directory. Microsoft's
 //! "FAT: General Overview of On-Disk Format" (version 1.03), section 7, is the format.
 //!
 //! A long name is up to 255 UCS-2 units, thirteen to an entry, written in reverse: the entry with

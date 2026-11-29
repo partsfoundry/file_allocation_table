@@ -18,13 +18,13 @@ type Device = ();
 fn stated() -> [(&'static str, usize, usize); 11] {
     [
         (
-            "A `Volume` or a `WritableVolume` is 4,256 bytes plus the device",
-            4_256,
+            "A `Volume` or a `WritableVolume` is 4,288 bytes plus the device",
+            4_288,
             size_of::<Volume<Device>>(),
         ),
         (
-            "A `Volume` or a `WritableVolume` is 4,256 bytes plus the device",
-            4_256,
+            "A `Volume` or a `WritableVolume` is 4,288 bytes plus the device",
+            4_288,
             size_of::<WritableVolume<Device, NoClock>>(),
         ),
         (

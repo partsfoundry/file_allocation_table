@@ -185,7 +185,7 @@ pub enum ReadError<E> {
 pub struct BootSector {
     bytes_per_sector: SectorSize,
     cluster_shift: u32,
-    reserved_sectors: u16,
+    reserved_sectors: u64,
     tables: u8,
     table_sectors: u64,
     total_sectors: u64,
@@ -196,8 +196,8 @@ pub struct BootSector {
     first_data_sector: u64,
     root: RootDirectory,
     active_table: Option<u8>,
-    file_system_information_sector: Option<u16>,
-    backup_boot_sector: Option<u16>,
+    file_system_information_sector: Option<u64>,
+    backup_boot_sector: Option<u64>,
     volume_id: Option<u32>,
 }
 
@@ -284,8 +284,8 @@ impl OpenOptions {
 /// A reserved-region sector number from FAT32's `BPB`, or `None` when it names no sector the
 /// reserved region holds: 0 and `0xFFFF` mean "none", and a number at or past the region is
 /// ignored rather than followed.
-fn reserved_pointer(value: u16, reserved_sectors: u16) -> Option<u16> {
-    (value != 0 && value < reserved_sectors).then_some(value)
+fn reserved_pointer(value: u16, reserved_sectors: u64) -> Option<u64> {
+    (value != 0 && u64::from(value) < reserved_sectors).then_some(u64::from(value))
 }
 
 impl BootSector {
@@ -327,7 +327,7 @@ impl BootSector {
             return Err(ParseError::ClusterSize);
         }
         let cluster_shift = per_cluster.trailing_zeros();
-        let reserved_sectors = get16(sector, 14);
+        let reserved_sectors = u64::from(get16(sector, 14));
         if reserved_sectors == 0 {
             return Err(ParseError::NoReservedSectors);
         }
@@ -360,7 +360,7 @@ impl BootSector {
         // largest is 65535 + 255 * (2^32 - 1) + 2^16 sectors.
         let root_sectors =
             (u64::from(root_entries) * 32 + sector_size.bytes() as u64 - 1) >> sector_size.shift();
-        let root_first = u64::from(reserved_sectors) + u64::from(tables) * table_sectors;
+        let root_first = reserved_sectors + u64::from(tables) * table_sectors;
         let first_data_sector = root_first + root_sectors;
         let data_sectors = total_sectors
             .checked_sub(first_data_sector)
@@ -505,7 +505,7 @@ impl BootSector {
     }
 
     /// Sectors ahead of the first table, the boot sector among them.
-    pub const fn reserved_sectors(&self) -> u16 {
+    pub const fn reserved_sectors(&self) -> u64 {
         self.reserved_sectors
     }
 
@@ -531,7 +531,7 @@ impl BootSector {
     /// The volume-relative sector table `index` begins at, for an `index` the caller took from the
     /// live copies, which are always below the table count.
     pub(crate) const fn table_start(&self, index: u8) -> u64 {
-        self.reserved_sectors as u64 + index as u64 * self.table_sectors
+        self.reserved_sectors + index as u64 * self.table_sectors
     }
 
     /// The one table a FAT32 volume keeps live, when `BPB_ExtFlags` turns mirroring off; `None`
@@ -567,12 +567,12 @@ impl BootSector {
     /// region.
     #[doc(alias = "file system information sector")]
     #[doc(alias = "FSInfo")]
-    pub const fn file_system_information_sector(&self) -> Option<u16> {
+    pub const fn file_system_information_sector(&self) -> Option<u64> {
         self.file_system_information_sector
     }
 
     /// FAT32's backup boot sector, or `None` when the `BPB` names none inside the reserved region.
-    pub const fn backup_boot_sector(&self) -> Option<u16> {
+    pub const fn backup_boot_sector(&self) -> Option<u64> {
         self.backup_boot_sector
     }
 

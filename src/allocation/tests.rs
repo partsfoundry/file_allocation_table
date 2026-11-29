@@ -502,7 +502,7 @@ fn metadata(image: &Memory) -> Vec<u8> {
     let end = boot.first_data_sector() as usize * sector;
     let mut bytes = image.bytes[..end].to_vec();
     if let Some(info) = boot.file_system_information_sector() {
-        let at = usize::from(info) * sector;
+        let at = info as usize * sector;
         bytes[at..at + sector].fill(0);
     }
     bytes

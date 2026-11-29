@@ -261,7 +261,7 @@ fn labels_agree(label: &str, mebibytes: usize, fat_type: FatType) {
     let at = if fat_type == FatType::Fat32 { 71 } else { 43 };
     assert_eq!(&image.bytes[at..at + 11], b"RENAMED    ", "{label}");
     if let Some(backup) = boot.backup_boot_sector() {
-        let sector = usize::from(backup) * 512;
+        let sector = backup as usize * 512;
         assert_eq!(
             &image.bytes[sector + at..sector + at + 11],
             b"RENAMED    ",

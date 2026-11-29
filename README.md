@@ -253,7 +253,7 @@ nearest its meaning: a full volume is `WriteZero`, as `embedded_io::Write` asks,
 ## Footprint
 
 The crate allocates nothing; every byte below lives where the caller puts the value or on the stack
-of the call. A `Volume` or a `WritableVolume` is 4,256 bytes plus the device, most of it one sector
+of the call. A `Volume` or a `WritableVolume` is 4,288 bytes plus the device, most of it one sector
 buffer of 4,096 bytes, the largest sector size. A `Directory` or a `FileReader` borrows the volume
 and holds its own buffer, 4,160 and 4,152 bytes. A `FileWriter` is 96 bytes, a `NamedEntry` 576 (it
 holds the long name), a `FormatPlan` 64 and a `VolumeLayout` 624. These are the sizes on a 64-bit

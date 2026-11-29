@@ -26,8 +26,7 @@ fn what_the_parse_accepts_lies_inside_the_volume() {
         return;
     };
     let total = boot.total_sectors();
-    let tables_end =
-        u64::from(boot.reserved_sectors()) + u64::from(boot.table_count()) * boot.table_sectors();
+    let tables_end = boot.reserved_sectors() + u64::from(boot.table_count()) * boot.table_sectors();
     assert!(boot.reserved_sectors() >= 1 && boot.table_count() >= 1 && boot.table_sectors() >= 1);
     let data_start = match boot.root_directory() {
         RootDirectory::Region {

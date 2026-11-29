@@ -2,8 +2,8 @@
 
 The third run of this repository's stranger test, on version 0.1.0-pre.4 of this File Allocation
 Table (FAT) crate, after the interface changes of #62 and #69. This page records what the stranger
-did and what it found. A separate pull request makes the README fixes it calls for, and this record holds
-none of them.
+did and what it found. A separate pull request makes the README fixes it calls for, and this
+record holds none of them.
 
 ## How it was run
 
@@ -60,8 +60,8 @@ below are README text, not the interface, and the separate pull request fixes th
 
 1. Is this crate published on crates.io, and if not, how should I depend on it? The README's
    `version = "0.1"` does not match 0.1.0-pre.4.
-2. How big must a `VolumeLayout` partition be? The README does not say, and the crate refuses 64 MiB with
-   `NotFat32`.
+2. How big must a `VolumeLayout` partition be? The README does not say, and the crate refuses 64 MiB
+   with `NotFat32`.
 3. How do I run `cargo run --example image` from a scratch directory? From outside the crate,
    cargo cannot find `Cargo.toml`.
 4. Does `cargo test --features embedded-io-07` run the README's `embedded-io` example as a

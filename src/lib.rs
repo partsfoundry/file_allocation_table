@@ -6,9 +6,10 @@
 //! FAT32) and in three parts: a reader, a writer and a format.
 //!
 //! It has no I/O, no allocator, no `unsafe` and, by default, no dependency, so it runs before a heap
-//! exists. A damaged or hostile image gets an error, never a panic: Kani, a model checker, proves
-//! that for every function that parses bytes read from a disk, over inputs up to a stated size, and
-//! each proof ships with a patch that breaks the code and makes the proof fail. It writes and
+//! exists. Kani, a model checker, proves the parsers of the boot sector, table entries, directory
+//! slots, long names, partition table and file system information sector free of panics and
+//! out-of-bounds reads over inputs up to a stated size, and each proof ships with a patch that
+//! breaks the code and makes the proof fail. It writes and
 //! formats all three widths on sectors of 512 to 4,096 bytes, picks the type and the cluster size
 //! from the specification's tables, and lays out an Extensible Firmware Interface (EFI) system
 //! partition. The [README](https://github.com/partsfoundry/file_allocation_table#how-it-differs-from-fatfs-embedded-sdmmc-and-hadris-fat)

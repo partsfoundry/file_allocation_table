@@ -11,9 +11,10 @@ interface you implement. It suits code that runs before a heap exists, such as a
 kernel, or any program that reads a disk it cannot trust.
 
 - No I/O, no allocator (`no_std`), no `unsafe`, and no dependency by default.
-- A damaged or hostile image gets an error, never a panic. Kani, a model checker that proves
-  properties for all inputs up to a stated size, checks every function that parses bytes read from
-  a disk. Each proof ships with a patch that breaks the code and makes the proof fail.
+- Kani, a model checker, proves the on-disk parsers free of panics and out-of-bounds reads over
+  inputs up to a stated size: boot sector, table entries, directory slots, long names,
+  partition table and file system information sector. Each proof ships with a patch that breaks
+  the code and makes the proof fail.
 - FAT12, FAT16 and FAT32 write and format with no allocator, on sectors of 512 to 4,096 bytes.
 - The format picks the type and the cluster size from the specification's tables.
 - `VolumeLayout` lays out an Extensible Firmware Interface (EFI) system partition holding one boot

@@ -21,7 +21,7 @@ the `embedded-io-07` feature on, and all 35 Kani proofs in about 23 minutes, and
 program of its own against the crate, without opening any source file. Kani was already installed,
 so the run again could not show whether the README's install steps work. The test passes, with
 fixes owed: it found two false claims in the README, that `version = "0.1"` resolves before 0.1.0
-is published and that the proofs take at most 20 minutes, and ten gaps, the largest that the README
+reaches crates.io and that the proofs take at most 20 minutes, and ten gaps, the largest that the README
 gives `VolumeLayout` no minimum size. A separate pull request fixes the README. The full record is
 in [the run appendix](stranger-test-run-2026-11-29.md); the earlier runs' are in
 [the second](stranger-test-run-2026-11-14.md) and [the first](stranger-test-run-2026-11-06.md).

@@ -2,8 +2,8 @@
 
 The third run of this repository's stranger test, on version 0.1.0-pre.4 of this File Allocation
 Table (FAT) crate, after the interface changes of #62 and #69. This page records what the stranger
-did and what it found. The README fixes it calls for are made in a separate pull request and are
-not part of this record.
+did and what it found. A separate pull request makes the README fixes it calls for, and this record holds
+none of them.
 
 ## How it was run
 
@@ -20,8 +20,8 @@ not part of this record.
   proofs passing from the README; then, in a separate crate with a path dependency on the clone,
   write a program that formats an in-memory volume, writes files and directories, reads them back
   and tries what the docs suggest, the `embedded-io` feature included; check its images with
-  `fsck.fat -n`; then write up what the crate is. It was asked to say whenever it guessed and to
-  write down every question it would have asked a person.
+  `fsck.fat -n`; then write up what the crate is. The task asked it to say whenever it guessed
+  and to write down every question it would have asked a person.
 - Every cargo command ran under a 12 GiB memory cap. The session ran for about 28 minutes, most of
   it the proof run.
 
@@ -60,7 +60,7 @@ below are README text, not the interface, and the separate pull request fixes th
 
 1. Is this crate published on crates.io, and if not, how should I depend on it? The README's
    `version = "0.1"` does not match 0.1.0-pre.4.
-2. How big must a `VolumeLayout` partition be? The README does not say, and 64 MiB is refused with
+2. How big must a `VolumeLayout` partition be? The README does not say, and the crate refuses 64 MiB with
    `NotFat32`.
 3. How do I run `cargo run --example image` from a scratch directory? From outside the crate,
    cargo cannot find `Cargo.toml`.
@@ -70,7 +70,8 @@ below are README text, not the interface, and the separate pull request fixes th
    passed here.
 6. Are the Kani warnings about `caller_location` and a foreign function expected, and which code
    reaches them?
-7. How do I install cargo-fuzz, and should `fuzz/Cargo.lock` be updated? Running fuzz rewrites it.
+7. How do I install cargo-fuzz, and should someone update `fuzz/Cargo.lock`? Running fuzz rewrites
+   it.
 8. Is there a way to write a Master Boot Record (MBR), or only to read one?
 
 ## Findings

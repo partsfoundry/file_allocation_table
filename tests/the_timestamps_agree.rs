@@ -391,3 +391,32 @@ fn the_formats_label_and_the_efi_volumes_directories_carry_the_clocks_time() {
     zero.fill_sector(root(&zero), &mut sector).unwrap();
     assert_eq!(sector[22..26], [0, 0, 0, 0]);
 }
+
+#[test]
+fn a_copy_keeps_its_sources_times_and_a_write_of_nothing_changes_none() {
+    // A copy sets the clock to the source's creation time, creates, then sets it to the source's
+    // write time and writes, as the README's BUGS describe.
+    let now = Cell::new(at(2001, 2, 3, 4, 5, 7));
+    let mut volume = WritableVolume::open(formatted(4, FatType::Fat12, 512), Shared(&now)).unwrap();
+    let entry = volume
+        .create_file(DirectoryCluster::ROOT, "COPY.TXT")
+        .unwrap();
+    now.set(at(2002, 3, 4, 5, 6, 8));
+    volume
+        .open_file_writer(&entry)
+        .unwrap()
+        .write(b"copied")
+        .unwrap();
+    // A later write of nothing and a resize to the same length touch no time.
+    now.set(at(2030, 1, 1, 0, 0, 0));
+    let entry = volume.get_mut().lookup("COPY.TXT").unwrap();
+    let mut writer = volume.open_file_writer(&entry).unwrap();
+    assert_eq!(writer.write(b"").unwrap(), 0);
+    writer.set_len(6).unwrap();
+    let entry = volume.get_mut().lookup("COPY.TXT").unwrap();
+    assert_eq!(entry.created(), at(2001, 2, 3, 4, 5, 7));
+    assert_eq!(entry.modified(), at(2002, 3, 4, 5, 6, 8));
+    assert_eq!(entry.accessed(), at(2002, 3, 4, 0, 0, 0));
+    assert_eq!(entry.size_bytes(), 6);
+    check_with_fsck(&volume.into_device().bytes, "copied-times");
+}

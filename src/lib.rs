@@ -5,6 +5,17 @@
 //! **A File Allocation Table (FAT) filesystem, sans I/O**, in all three widths (FAT12, FAT16 and
 //! FAT32) and in three parts: a reader, a writer and a format.
 //!
+//! It has no I/O, no allocator, no `unsafe` and, by default, no dependency, so it runs before a heap
+//! exists. Kani, a model checker, proves the parsers of the boot sector, table entries, directory
+//! slots, long names, partition table and file system information sector free of panics and
+//! out-of-bounds reads over inputs up to a stated size, and each proof ships with a patch that
+//! breaks the code and makes the proof fail. It writes and
+//! formats all three widths on sectors of 512 to 4,096 bytes, picks the type and the cluster size
+//! from the specification's tables, and lays out an Extensible Firmware Interface (EFI) system
+//! partition. The [README](https://github.com/partsfoundry/file_allocation_table#how-it-differs-from-fatfs-embedded-sdmmc-and-hadris-fat)
+//! compares it with fatfs, embedded-sdmmc and hadris-fat.
+//!
+
 //! The reader opens a volume through [`SectorDevice`], a trait the caller implements over any
 //! device that reads whole sectors. [`BootSector::read`] reads and checks the boot sector and its
 //! parameter block (`BPB` in the specification), and types the volume by its cluster count as the

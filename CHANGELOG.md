@@ -3,6 +3,11 @@
 Dates are UTC. One line per release, what changed and why, so a reader of the diff has the
 sentence beside it.
 
+## Unreleased
+
+- The README, the crate page and the crates.io description open with what sets the crate apart.
+  The comparison with fatfs, embedded-sdmmc and hadris-fat now matches their current sources.
+
 ## 0.1.0-pre.4
 
 - Breaking: `ShortEntry::attributes` and `NamedEntry::attributes`, the stored byte, are gone from

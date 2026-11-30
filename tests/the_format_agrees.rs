@@ -10,6 +10,8 @@
 // tests run under Miri.
 #![cfg(not(miri))]
 
+mod support;
+
 use std::io::{Cursor, Read};
 use std::path::Path;
 use std::process::Command;
@@ -67,7 +69,9 @@ fn fsck() -> Option<&'static str> {
 /// Run the host's `fsck -n` on `image`, which must exit 0; report and skip when there is none.
 fn check_with_fsck(image: &[u8], label: &str) {
     let Some(tool) = fsck() else {
-        eprintln!("{label}: no fsck.fat or fsck_msdos on this host; the fsck check is skipped");
+        support::tool_missing(&format!(
+            "{label}: no fsck.fat or fsck_msdos on this host; the fsck check is skipped"
+        ));
         return;
     };
     let path = std::env::temp_dir().join(format!(
@@ -294,7 +298,7 @@ fn mkfs_fat() -> Option<&'static str> {
 #[test]
 fn volumes_mkfs_fat_made_take_this_crates_writer() {
     let Some(tool) = mkfs_fat() else {
-        eprintln!("no mkfs.fat on this host; the mkfs.fat images are skipped");
+        support::tool_missing("no mkfs.fat on this host; the mkfs.fat images are skipped");
         return;
     };
     eprintln!("{tool} is present; the check runs");

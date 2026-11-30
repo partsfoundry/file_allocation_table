@@ -46,3 +46,28 @@ jobs:
           RUSTDOCFLAGS: -D warnings
     env:
       TARGETS: aarch64-unknown-none-softfloat riscv64imac-unknown-none-elf x86_64-unknown-none
+  # The shared check runs the tests on a runner image without dosfstools or mtools, so every test
+  # that compares against them passes without comparing. This job installs both, then runs the tests
+  # with FILE_ALLOCATION_TABLE_REQUIRE_TOOLS=1, which turns each "tool missing" skip into a failure.
+  tools:
+    name: tests against dosfstools and mtools
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: rustup toolchain install stable --profile minimal
+      - name: which tools the runner image has before the install
+        run: |
+          for tool in mkfs.fat fsck.fat mdir mcopy mmd; do
+            printf '%s: %s\n' "$tool" "$(command -v "$tool" || echo absent)"
+          done
+      - name: install dosfstools and mtools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dosfstools mtools
+          mkfs.fat --help 2>&1 | head -n 1 || true
+          mtools --version | head -n 1
+      - name: tests, with every comparison required
+        run: cargo +stable test
+        env:
+          FILE_ALLOCATION_TABLE_REQUIRE_TOOLS: '1'

@@ -12,6 +12,8 @@
 // isolation refuses. The crate has no `unsafe`, and its library unit tests run under Miri.
 #![cfg(not(miri))]
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -64,7 +66,7 @@ fn mtools_present() -> bool {
     if present {
         eprintln!("mtools is present; the comparison runs");
     } else {
-        eprintln!("no mtools on this host; the comparison is skipped");
+        support::tool_missing("no mtools on this host; the comparison is skipped");
     }
     present
 }

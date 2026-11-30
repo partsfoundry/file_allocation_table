@@ -207,10 +207,12 @@ Kani harnesses prove, over every input they can unroll, the properties below.
 documentation tests in well under a minute. The proofs need Kani, which `rustup` does not install.
 Run `cargo install --locked kani-verifier --version 0.68.0`, then `cargo kani setup`. The setup
 step downloads a model checker, so it needs network access. CI uses version 0.68.0, and another
-version may verify differently. `cargo kani setup` also installs the nightly toolchain that Kani pins. After that, `cargo kani` from the
-crate's directory runs all 35 harnesses, one at a time; the whole run takes 15 to 30 minutes and
-needs about 5 gigabytes of memory. Kani warns of two unsupported constructs, `caller_location` and
-a foreign function; a harness fails if it can reach either, so a passing run shows it cannot. `cargo kani --harness <name>` runs one. A test fails when that count and the source differ.
+version may verify differently. `cargo kani setup` also installs the nightly toolchain that Kani
+pins. After that, `cargo kani` from the crate's directory runs all 35 harnesses, one at a time. The
+whole run takes 15 to 30 minutes and needs about 5 gigabytes of memory. Kani warns of two
+unsupported constructs, `caller_location` and a foreign function. A harness fails if it can reach
+either, so a passing run shows it cannot. `cargo kani --harness <name>` runs one. A test fails when
+that count and the source differ.
 
 - Hostile input. No parse step panics or reads outside the volume: the boot sector and its
   geometry fields for every 512-byte sector, with or without `with_small_fat32`, FAT entries,
@@ -235,14 +237,14 @@ it with `patch -p1 --no-backup-if-mismatch` from the crate root (the flag stops 
 the proof checks something. Kani bounds what it unrolls: the model volumes are a few clusters, and
 the format proof covers clusters of 1 to 8 sectors. The tests against rust-fatfs cover whole images.
 
-The tests compare against rust-fatfs (the `lamfat` dev-dependency), an independent FAT library.
-Each library writes trees on FAT12, FAT16 and FAT32 volumes, and the other must read them, name for
-name and byte for byte. If the host has `fsck.fat` or `fsck_msdos`, every image must pass
-`fsck -n`. If the host has `mkfs.fat`, its FAT12 and FAT16 volumes take this crate's writer, and
-so does a FAT32 volume under 65525 clusters opened with `with_small_fat32`. If the host has mtools,
-it lists and reads what this crate writes, and this crate reads and writes beside what `mmd` and
-`mcopy` write. On a host without one of these tools, its tests pass without comparing;
-`cargo test -- --nocapture` prints which ones it skipped. The crate reads two FAT32 images that a macOS host formatted and wrote, to their
+The tests compare against rust-fatfs (the `lamfat` dev-dependency), `fsck -n`, dosfstools and
+mtools: each writes trees that the others must read back, name for name and byte for byte. A host
+without a tool skips its comparisons, and `FILE_ALLOCATION_TABLE_REQUIRE_TOOLS=1` makes each skip a
+failure. CI runs every comparison on each pull request, and a weekly job runs 1000 generated trees.
+[docs/comparison-tests.md](docs/comparison-tests.md) lists the tools, the generated trees and what
+runs where.
+
+The crate reads two FAT32 images that a macOS host formatted and wrote, to their
 recorded hashes. An ignored test, `cargo test -- --ignored`, writes an EFI
 image. On macOS, `fsck_msdos` checks it and `hdiutil` attaches it to read it back; elsewhere it
 only writes it.

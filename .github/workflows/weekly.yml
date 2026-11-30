@@ -10,3 +10,24 @@ jobs:
     uses: partsfoundry/crate-workflows/.github/workflows/weekly.yml@eef0a564a45656471bedcb93e4789f507387bc89
     secrets:
       SETTINGS_TOKEN: ${{ secrets.SETTINGS_TOKEN }}
+  # The generated-tree tests run twelve cases on each pull request. Once a week they run many
+  # more, from a seed that changes with the week, so the cases differ from one week to the next.
+  # A failure prints its seed and the command that replays it.
+  generated-trees:
+    name: generated trees, many cases
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: rustup toolchain install stable --profile minimal
+      - name: install dosfstools and mtools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dosfstools mtools
+      - name: first seed from the week
+        run: echo "FILE_ALLOCATION_TABLE_GENERATED_FIRST_SEED=$(( $(date -u +%s) / 604800 * 1000 ))" >> "$GITHUB_ENV"
+      - name: generated trees
+        run: cargo +stable test --release --test the_generated_trees_agree -- --nocapture
+        env:
+          FILE_ALLOCATION_TABLE_REQUIRE_TOOLS: '1'
+          FILE_ALLOCATION_TABLE_GENERATED_CASES: '1000'

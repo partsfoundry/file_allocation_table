@@ -15,6 +15,8 @@
 // temporary file, which Miri's isolation refuses. The crate has no `unsafe`.
 #![cfg(not(miri))]
 
+mod support;
+
 use std::cell::Cell;
 use std::io::Cursor;
 use std::path::Path;
@@ -110,7 +112,7 @@ fn fsck() -> Option<&'static str> {
 /// Run the host's `fsck -n` on `image`, which must exit 0; report and skip when there is none.
 fn check_with_fsck(image: &[u8], label: &str) {
     let Some(tool) = fsck() else {
-        eprintln!("no fsck.fat or fsck_msdos on this host; the fsck check is skipped");
+        support::tool_missing("no fsck.fat or fsck_msdos on this host; the fsck check is skipped");
         return;
     };
     let path = std::env::temp_dir().join(format!(

@@ -10,6 +10,8 @@
 // Miri.
 #![cfg(not(miri))]
 
+mod support;
+
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -71,7 +73,7 @@ fn contents() -> Vec<u8> {
 #[test]
 fn a_small_fat32_volume_opens_takes_files_and_passes_fsck() {
     let Some(mkfs) = first_present(&["mkfs.fat", "/usr/sbin/mkfs.fat", "/sbin/mkfs.fat"]) else {
-        eprintln!("no mkfs.fat on this host; the small FAT32 volume is skipped");
+        support::tool_missing("no mkfs.fat on this host; the small FAT32 volume is skipped");
         return;
     };
     // 10 MiB at one sector per cluster: about 20,000 clusters, a third of the FAT32 floor.
@@ -144,7 +146,7 @@ fn a_small_fat32_volume_opens_takes_files_and_passes_fsck() {
                 String::from_utf8_lossy(&checked.stderr)
             );
         }
-        None => eprintln!("no fsck.fat on this host; the fsck check is skipped"),
+        None => support::tool_missing("no fsck.fat on this host; the fsck check is skipped"),
     }
 
     let mut volume = Volume::open_with(Memory(image), options).unwrap();

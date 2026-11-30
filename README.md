@@ -1,5 +1,7 @@
 # file_allocation_table
 
+[![crates.io](https://img.shields.io/crates/v/file_allocation_table.svg)](https://crates.io/crates/file_allocation_table)
+[![docs.rs](https://img.shields.io/docsrs/file_allocation_table)](https://docs.rs/file_allocation_table)
 [![check](https://github.com/partsfoundry/file_allocation_table/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/partsfoundry/file_allocation_table/actions/workflows/ci.yml?query=branch%3Amain)
 [![proofs](https://github.com/partsfoundry/file_allocation_table/actions/workflows/proofs.yml/badge.svg?branch=main)](https://github.com/partsfoundry/file_allocation_table/actions/workflows/proofs.yml?query=branch%3Amain)
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](https://github.com/partsfoundry/file_allocation_table#license)
@@ -19,6 +21,12 @@ kernel, or any program that reads a disk it cannot trust.
 - The format picks the type and the cluster size from the specification's tables.
 - `VolumeLayout` lays out an Extensible Firmware Interface (EFI) system partition holding one boot
   file, without a device, in one pass.
+
+Add it to a project with Cargo:
+
+```sh
+cargo add file_allocation_table
+```
 
 [How it differs](#how-it-differs-from-fatfs-embedded-sdmmc-and-hadris-fat) compares it with fatfs,
 embedded-sdmmc and hadris-fat.

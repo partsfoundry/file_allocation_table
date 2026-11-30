@@ -380,30 +380,178 @@ fn file_at<'a>(tree: &'a mut BTreeMap<String, Node>, path: &[String]) -> &'a mut
     }
 }
 
-/// A plan for `geometry`, and the tree it leaves.
-fn plan(
-    generator: &mut Generator,
-    geometry: &Geometry,
+/// A plan under construction: the tree so far and what is left of its space budgets.
+struct Planner {
+    cluster: usize,
     longest: usize,
-) -> (Vec<Operation>, BTreeMap<String, Node>) {
-    let cluster = geometry.cluster_bytes();
-    // Files take at most a third of the data area, so no plan runs out of space.
-    let budget = geometry.clusters as usize / 3;
-    let root_budget = if geometry.root_slots == 0 {
-        u32::MAX
-    } else {
-        geometry.root_slots / 2
-    };
-    let mut root_used = 0u32;
-    let mut used = 0usize;
-    let mut tree = BTreeMap::new();
-    let mut operations = Vec::new();
-    let mut serial = 0u32;
-    let steps = generator.between(30, 120);
-    let clusters_of = |length: usize| length.div_ceil(cluster);
-    for _ in 0..steps {
+    /// Clusters the files may still take; a third of the data area keeps a plan from filling it.
+    budget: usize,
+    used: usize,
+    /// Root directory slots the plan may take, which a FAT12 or FAT16 root fixes in advance.
+    root_budget: u32,
+    root_used: u32,
+    serial: u32,
+    tree: BTreeMap<String, Node>,
+}
+
+impl Planner {
+    fn clusters_of(&self, length: usize) -> usize {
+        length.div_ceil(self.cluster)
+    }
+
+    /// Whether `name` fits in `parent`, which is the root when it is empty.
+    fn root_has_room(&self, parent: &[String], name: &str) -> bool {
+        !parent.is_empty() || self.root_used + slots(name) <= self.root_budget
+    }
+
+    fn take_root_slots(&mut self, parent: &[String], name: &str) {
+        if parent.is_empty() {
+            self.root_used += slots(name);
+        }
+    }
+
+    /// A new name in `parent`, not yet inserted.
+    fn fresh_name(&mut self, generator: &mut Generator, parent: &[String]) -> String {
+        let siblings = directory_at(&mut self.tree, parent);
+        pick_name(generator, siblings, &mut self.serial, self.longest)
+    }
+
+    fn make_directory(
+        &mut self,
+        generator: &mut Generator,
+        parent: Vec<String>,
+    ) -> Option<Operation> {
+        let name = self.fresh_name(generator, &parent);
+        if !self.root_has_room(&parent, &name) || self.used + 1 > self.budget {
+            return None;
+        }
+        self.take_root_slots(&parent, &name);
+        self.used += 1;
+        directory_at(&mut self.tree, &parent)
+            .insert(name.clone(), Node::Directory(BTreeMap::new()));
+        Some(Operation::MakeDirectory { parent, name })
+    }
+
+    /// A burst of files into one directory sometimes grows it past a cluster.
+    fn create_files(
+        &mut self,
+        generator: &mut Generator,
+        parent: &[String],
+        operations: &mut Vec<Operation>,
+    ) {
+        let cluster = self.cluster;
+        let count = if generator.chance(15) {
+            generator.between(8, 30)
+        } else {
+            1
+        };
+        for _ in 0..count {
+            let name = self.fresh_name(generator, parent);
+            let length = pick_length(generator, cluster);
+            if !self.root_has_room(parent, &name)
+                || self.used + self.clusters_of(length) + 1 > self.budget
+            {
+                break;
+            }
+            self.take_root_slots(parent, &name);
+            // A directory that grows takes a cluster; one per file covers it.
+            self.used += self.clusters_of(length) + 1;
+            let bytes = pattern(generator, length);
+            directory_at(&mut self.tree, parent).insert(name.clone(), Node::File(bytes.clone()));
+            let chunk = *generator.pick(&[1, 7, 512, cluster - 1, cluster, cluster + 1, 1 << 20]);
+            operations.push(Operation::CreateFile {
+                parent: parent.to_vec(),
+                name,
+                bytes,
+                chunk,
+            });
+        }
+    }
+
+    /// Appends interleave the files' chains.
+    fn append(&mut self, generator: &mut Generator, path: Vec<String>) -> Option<Operation> {
+        let extra = if generator.chance(50) {
+            self.cluster
+        } else {
+            pick_length(generator, self.cluster)
+        };
+        if self.used + self.clusters_of(extra) + 1 > self.budget {
+            return None;
+        }
+        self.used += self.clusters_of(extra) + 1;
+        let bytes = pattern(generator, extra);
+        file_at(&mut self.tree, &path).extend_from_slice(&bytes);
+        Some(Operation::Append { path, bytes })
+    }
+
+    fn overwrite(
+        &mut self,
+        generator: &mut Generator,
+        path: Vec<String>,
+        length: usize,
+    ) -> Option<Operation> {
+        let offset = generator.below(length as u64) as usize;
+        let span = generator.between(1, (length - offset) as u64 + self.cluster as u64) as usize;
+        if self.used + self.clusters_of(span) > self.budget {
+            return None;
+        }
+        self.used += self.clusters_of(span);
+        let bytes = pattern(generator, span);
+        let file = file_at(&mut self.tree, &path);
+        let end = (offset + span).max(file.len());
+        file.resize(end, 0);
+        file[offset..offset + span].copy_from_slice(&bytes);
+        Some(Operation::Overwrite {
+            path,
+            offset,
+            bytes,
+        })
+    }
+
+    fn cut(&mut self, generator: &mut Generator, path: Vec<String>, length: usize) -> Operation {
+        let cut = pick_length(generator, self.cluster).min(length);
+        file_at(&mut self.tree, &path).truncate(cut);
+        Operation::Cut { path, length: cut }
+    }
+
+    fn remove_file(&mut self, path: Vec<String>) -> Operation {
+        let (name, parent) = path.split_last().unwrap();
+        directory_at(&mut self.tree, parent).remove(name);
+        Operation::RemoveFile { path }
+    }
+
+    fn rename_file(
+        &mut self,
+        generator: &mut Generator,
+        path: Vec<String>,
+        parent: Vec<String>,
+    ) -> Option<Operation> {
+        let (old_name, old_parent) = path.split_last().unwrap();
+        let name = self.fresh_name(generator, &parent);
+        if !self.root_has_room(&parent, &name) {
+            return None;
+        }
+        self.take_root_slots(&parent, &name);
+        let moved = directory_at(&mut self.tree, old_parent)
+            .remove(old_name)
+            .unwrap();
+        directory_at(&mut self.tree, &parent).insert(name.clone(), moved);
+        Some(Operation::RenameFile {
+            from: path,
+            parent,
+            name,
+        })
+    }
+
+    /// One step: the operation, if the roll and the budgets allow one. A burst of files pushes its
+    /// own operations and returns none.
+    fn step(
+        &mut self,
+        generator: &mut Generator,
+        operations: &mut Vec<Operation>,
+    ) -> Option<Operation> {
         let mut entries = Vec::new();
-        walk(&tree, &mut Vec::new(), &mut entries);
+        walk(&self.tree, &mut Vec::new(), &mut entries);
         let mut directories: Vec<Vec<String>> = vec![Vec::new()];
         let mut files: Vec<(Vec<String>, usize)> = Vec::new();
         for (path, node) in &entries {
@@ -423,125 +571,55 @@ fn plan(
             generator.pick(&directories).clone()
         };
         let roll = generator.below(100);
-        let operation = if roll < 14 && parent.len() < MAXIMUM_DEPTH {
-            let siblings = directory_at(&mut tree, &parent);
-            let name = pick_name(generator, siblings, &mut serial, longest);
-            if parent.is_empty() && root_used + slots(&name) > root_budget || used + 1 > budget {
-                continue;
-            }
-            if parent.is_empty() {
-                root_used += slots(&name);
-            }
-            used += 1;
-            siblings.insert(name.clone(), Node::Directory(BTreeMap::new()));
-            Operation::MakeDirectory { parent, name }
-        } else if roll < 44 {
-            // A burst of files into one directory sometimes grows it past a cluster.
-            let count = if generator.chance(15) {
-                generator.between(8, 30)
-            } else {
-                1
-            };
-            for _ in 0..count {
-                let siblings = directory_at(&mut tree, &parent);
-                let name = pick_name(generator, siblings, &mut serial, longest);
-                let length = pick_length(generator, cluster);
-                if parent.is_empty() && root_used + slots(&name) > root_budget
-                    || used + clusters_of(length) + 1 > budget
-                {
-                    break;
-                }
-                if parent.is_empty() {
-                    root_used += slots(&name);
-                }
-                // A directory that grows takes a cluster; one per file covers it.
-                used += clusters_of(length) + 1;
-                let bytes = pattern(generator, length);
-                siblings.insert(name.clone(), Node::File(bytes.clone()));
-                let chunk =
-                    *generator.pick(&[1, 7, 512, cluster - 1, cluster, cluster + 1, 1 << 20]);
-                operations.push(Operation::CreateFile {
-                    parent: parent.clone(),
-                    name,
-                    bytes,
-                    chunk,
-                });
-            }
-            continue;
-        } else if files.is_empty() {
-            continue;
+        if roll < 14 && parent.len() < MAXIMUM_DEPTH {
+            return self.make_directory(generator, parent);
+        }
+        if roll < 44 {
+            self.create_files(generator, &parent, operations);
+            return None;
+        }
+        if files.is_empty() {
+            return None;
+        }
+        let (path, length) = generator.pick(&files).clone();
+        match roll {
+            44..=67 => self.append(generator, path),
+            68..=75 if length > 0 => self.overwrite(generator, path, length),
+            76..=82 => Some(self.cut(generator, path, length)),
+            83..=92 => Some(self.remove_file(path)),
+            _ => self.rename_file(generator, path, parent),
+        }
+    }
+}
+
+/// A plan for `geometry`, and the tree it leaves.
+fn plan(
+    generator: &mut Generator,
+    geometry: &Geometry,
+    longest: usize,
+) -> (Vec<Operation>, BTreeMap<String, Node>) {
+    let mut planner = Planner {
+        cluster: geometry.cluster_bytes(),
+        longest,
+        budget: geometry.clusters as usize / 3,
+        used: 0,
+        root_budget: if geometry.root_slots == 0 {
+            u32::MAX
         } else {
-            let (path, length) = generator.pick(&files).clone();
-            match roll {
-                // Appends interleave the files' chains.
-                44..=67 => {
-                    let extra = if generator.chance(50) {
-                        cluster
-                    } else {
-                        pick_length(generator, cluster)
-                    };
-                    if used + clusters_of(extra) + 1 > budget {
-                        continue;
-                    }
-                    used += clusters_of(extra) + 1;
-                    let bytes = pattern(generator, extra);
-                    file_at(&mut tree, &path).extend_from_slice(&bytes);
-                    Operation::Append { path, bytes }
-                }
-                68..=75 if length > 0 => {
-                    let offset = generator.below(length as u64) as usize;
-                    let span =
-                        generator.between(1, (length - offset) as u64 + cluster as u64) as usize;
-                    if used + clusters_of(span) > budget {
-                        continue;
-                    }
-                    used += clusters_of(span);
-                    let bytes = pattern(generator, span);
-                    let file = file_at(&mut tree, &path);
-                    let end = (offset + span).max(file.len());
-                    file.resize(end, 0);
-                    file[offset..offset + span].copy_from_slice(&bytes);
-                    Operation::Overwrite {
-                        path,
-                        offset,
-                        bytes,
-                    }
-                }
-                76..=82 => {
-                    let cut = pick_length(generator, cluster).min(length);
-                    file_at(&mut tree, &path).truncate(cut);
-                    Operation::Cut { path, length: cut }
-                }
-                83..=92 => {
-                    let (name, parent) = path.split_last().unwrap();
-                    directory_at(&mut tree, parent).remove(name);
-                    Operation::RemoveFile { path }
-                }
-                _ => {
-                    let (old_name, old_parent) = path.split_last().unwrap();
-                    let siblings = directory_at(&mut tree, &parent);
-                    let name = pick_name(generator, siblings, &mut serial, longest);
-                    if parent.is_empty() && root_used + slots(&name) > root_budget {
-                        continue;
-                    }
-                    if parent.is_empty() {
-                        root_used += slots(&name);
-                    }
-                    let bytes = directory_at(&mut tree, old_parent)
-                        .remove(old_name)
-                        .unwrap();
-                    directory_at(&mut tree, &parent).insert(name.clone(), bytes);
-                    Operation::RenameFile {
-                        from: path,
-                        parent,
-                        name,
-                    }
-                }
-            }
-        };
-        operations.push(operation);
+            geometry.root_slots / 2
+        },
+        root_used: 0,
+        serial: 0,
+        tree: BTreeMap::new(),
+    };
+    let mut operations = Vec::new();
+    for _ in 0..generator.between(30, 120) {
+        if let Some(operation) = planner.step(generator, &mut operations) {
+            operations.push(operation);
+        }
     }
     // Remove some empty directories, which frees their clusters for nothing else to reuse.
+    let mut tree = planner.tree;
     let mut entries = Vec::new();
     walk(&tree, &mut Vec::new(), &mut entries);
     let empty: Vec<Vec<String>> = entries

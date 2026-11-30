@@ -108,7 +108,7 @@ enum Operation {
     },
     Cut {
         path: Vec<String>,
-        length: usize,
+        length_bytes: usize,
     },
     RemoveFile {
         path: Vec<String>,
@@ -511,7 +511,10 @@ impl Planner {
     fn cut(&mut self, generator: &mut Generator, path: Vec<String>, length: usize) -> Operation {
         let cut = pick_length(generator, self.cluster).min(length);
         file_at(&mut self.tree, &path).truncate(cut);
-        Operation::Cut { path, length: cut }
+        Operation::Cut {
+            path,
+            length_bytes: cut,
+        }
     }
 
     fn remove_file(&mut self, path: Vec<String>) -> Operation {
@@ -772,12 +775,12 @@ fn write_ours(device: Memory, operations: &[Operation]) -> Memory {
                     bytes.len()
                 );
             }
-            Operation::Cut { path, length } => {
+            Operation::Cut { path, length_bytes } => {
                 let entry = volume.get_mut().lookup(&joined(path)).unwrap();
                 volume
                     .open_file_writer(&entry)
                     .unwrap()
-                    .set_len(*length as u32)
+                    .set_len(*length_bytes as u32)
                     .unwrap_or_else(|e| panic!("{}: {e:?}", context()));
             }
             Operation::RemoveFile { path } => {
@@ -858,9 +861,9 @@ fn write_rust_fatfs(mut device: Memory, operations: &[Operation]) -> Memory {
                         .unwrap_or_else(|e| panic!("{}: {e:?}", context()));
                     file.flush().unwrap();
                 }
-                Operation::Cut { path, length } => {
+                Operation::Cut { path, length_bytes } => {
                     let mut file = root.open_file(&joined(path)).unwrap();
-                    file.seek(SeekFrom::Start(*length as u64)).unwrap();
+                    file.seek(SeekFrom::Start(*length_bytes as u64)).unwrap();
                     file.truncate()
                         .unwrap_or_else(|e| panic!("{}: {e:?}", context()));
                     file.flush().unwrap();

@@ -416,9 +416,9 @@ square of the count, as BUGS says.
   short names, a driver or a cache, a partition table writer, a GUID partition table reader, and the users the crates above
   have. It has the `embedded-io` traits behind a feature.
 
-Each claim above describes the version it names. [`docs/compared-crates.toml`](docs/compared-crates.toml)
-records the date each was read; a weekly check opens an issue when one of these crates releases a
-newer version.
+Each claim above describes the version it names.
+[`docs/compared-crates.toml`](docs/compared-crates.toml) records the date of each reading; a weekly
+check opens an issue when one of these crates releases a newer version.
 
 ## Minimum Rust version
 

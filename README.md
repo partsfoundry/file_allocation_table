@@ -397,8 +397,8 @@ square of the count, as BUGS says.
 ## How it differs from fatfs, embedded-sdmmc and hadris-fat
 
 - fatfs is the most downloaded FAT crate. It has `std::io` traits, a time provider, code-page
-  conversion for short names and years of users. Its last release, 0.3.6 of January 2023, builds
-  under `no_std` only through `core_io` on a nightly compiler, with `unsafe` code, and needs
+  conversion for short names and years of users. fatfs 0.3.6, its last release (January 2023),
+  builds under `no_std` only through `core_io` on a nightly compiler, with `unsafe` code, and needs
   `alloc` for long names. Its main branch, unreleased but republished as `lamfat` 0.4.3, drops
   `core_io` and `unsafe`, and writes long names and formats FAT12 with no allocator. Against both,
   this crate adds the proofs, a sector interface in place of I/O traits, and no dependency.
@@ -415,6 +415,10 @@ square of the count, as BUGS says.
 - What this crate lacks: exFAT, a checker, async forms, `std::io` traits, code-page conversion for
   short names, a driver or a cache, a partition table writer, a GUID partition table reader, and the users the crates above
   have. It has the `embedded-io` traits behind a feature.
+
+Each claim above describes the version it names. [`docs/compared-crates.toml`](docs/compared-crates.toml)
+records the date each was read; a weekly check opens an issue when one of these crates releases a
+newer version.
 
 ## Minimum Rust version
 

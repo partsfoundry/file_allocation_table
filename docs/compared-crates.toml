@@ -1,0 +1,33 @@
+# The crates the README's "How it differs from" section makes claims about, each at the version
+# the claims were read from and the date (UTC) it was read. The template's check holds this file
+# and the section together, and its weekly run opens an issue when one of them releases a newer
+# version.
+
+# Crates the section names without comparing: dependencies of the crates compared (core_io,
+# bytemuck) and the traits behind this crate's own feature (embedded-io).
+other-names = ["core_io", "embedded-io", "bytemuck"]
+
+[[crate]]
+name = "fatfs"
+version = "0.3.6"
+read = 2026-11-29
+
+[[crate]]
+name = "lamfat"
+version = "0.4.3"
+read = 2026-11-29
+
+[[crate]]
+name = "embedded-sdmmc"
+version = "0.10.0"
+read = 2026-11-29
+
+[[crate]]
+name = "hadris-fat"
+version = "3.0.0-rc.4"
+read = 2026-11-29
+
+[[crate]]
+name = "hadris-fat-raw"
+version = "0.3.1"
+read = 2026-11-29

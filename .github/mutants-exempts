@@ -16,15 +16,19 @@
 
 # Survivors of the full weekly run in code the tests compile, each read against its source.
 # Equivalent: `|` and `^` agree when the two sides share no bit.
-src/directory.rs:29 # READ_ONLY, HIDDEN, SYSTEM and VOLUME_ID are four distinct bits, so `^` between them is `|`
-src/directory.rs:129 # `high << 16` has no bit in the low 16 and `low` is a u16 widened, so `^` is `|`
-src/directory_writer.rs:637 # `high << 16` has no bit in the low 16 and the low half is a u16 widened, so `^` is `|`
-src/long_name.rs:195 # the ordinal is at most 20 (255 units, 13 to an entry), below LAST_LONG_ENTRY's 0x40, so `^` is `|`
+src/directory.rs: replace | with ^ (3 mutants) # READ_ONLY, HIDDEN, SYSTEM and VOLUME_ID are four distinct bits, so `^` between them is `|`
+src/directory.rs: replace | with ^ in Slot::parse # `high << 16` has no bit in the low 16 and `low` is a u16 widened, so `^` is `|`
+src/directory_writer.rs: replace | with ^ in Volume<D, BUFFER_BYTES>::is_inside # `high << 16` has no bit in the low 16 and the low half is a u16 widened, so `^` is `|`
+src/long_name.rs: replace | with ^ in LongName::entry # the ordinal is at most 20 (255 units, 13 to an entry), below LAST_LONG_ENTRY's 0x40, so `^` is `|`
 # Equivalent: the change reaches only text the next step discards.
-src/long_name.rs:133 # `i * 1` keeps the period at the head of the extension, and `fold` skips periods
+src/long_name.rs: replace + with * in LongName::alias_numbered # `i * 1` keeps the period at the head of the extension, and `fold` skips periods
 # Equivalent: a bound that no reachable state meets, or meets one step sooner.
-src/write_cursor.rs:216 # `passes` feeds only the debug assertion against a stuck loop, and no pass writes zero bytes
-src/write_cursor.rs:165 # `steps` reaches the cluster count only on a chain longer than the volume, so `>=` or `==` refuses the same chains as `>`
-src/file_writer.rs:480 # `passes` only bounds a loop that ends when `step` is 0; a larger bound runs no more passes (on a 64-bit host, below 4 GiB of length plus size)
+src/write_cursor.rs: replace += with *= in WriteState::write # `passes` feeds only the debug assertion against a stuck loop, and no pass writes zero bytes
+src/write_cursor.rs: replace > with == in WriteState::reach # `steps` reaches the cluster count only on a chain longer than the volume, so `>=` or `==` refuses the same chains as `>`
+src/write_cursor.rs: replace > with >= in WriteState::reach # `steps` reaches the cluster count only on a chain longer than the volume, so `>=` or `==` refuses the same chains as `>`
+src/file_writer.rs: replace - with + in FileWriter<'v, D, C, BUFFER_BYTES>::resize # `passes` only bounds a loop that ends when `step` is 0; a larger bound runs no more passes (on a 64-bit host, below 4 GiB of length plus size)
+src/file_writer.rs: replace / with * in FileWriter<'v, D, C, BUFFER_BYTES>::resize # `passes` only bounds a loop that ends when `step` is 0; a larger bound runs no more passes (on a 64-bit host, below 4 GiB of length plus size)
 # Hangs: the mutant takes away what ends a loop, and every test that reaches it runs to the timeout.
-src/write_cursor.rs:143 # `<=` meets `at == index` only after the early return took it; `false` or `==` drops the cursor, so every reach walks from the first cluster and the tests run past the timeout
+src/write_cursor.rs: replace match guard at < index with false in WriteState::reach # `<=` meets `at == index` only after the early return took it; `false` or `==` drops the cursor, so every reach walks from the first cluster and the tests run past the timeout
+src/write_cursor.rs: replace < with <= in WriteState::reach # `<=` meets `at == index` only after the early return took it; `false` or `==` drops the cursor, so every reach walks from the first cluster and the tests run past the timeout
+src/write_cursor.rs: replace < with == in WriteState::reach # `<=` meets `at == index` only after the early return took it; `false` or `==` drops the cursor, so every reach walks from the first cluster and the tests run past the timeout

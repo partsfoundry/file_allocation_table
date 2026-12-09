@@ -5,7 +5,7 @@ sentence beside it.
 
 ## 0.2.0
 
-- Every count of bytes is named with a quantity word before `_bytes`. Breaking: `SectorSize::bytes`
+- Every count of bytes carries a quantity word before `_bytes`. Breaking: `SectorSize::bytes`
   is now `SectorSize::size_bytes`, and the `buffer_bytes` field of `ReadError::SectorLargerThanBuffer`
   is now `buffer_size_bytes`. No deprecated spellings remain. Private helpers follow the same rule
   (`entry_bytes` is `entry_size_bytes`).

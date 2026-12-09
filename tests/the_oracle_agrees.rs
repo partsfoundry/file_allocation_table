@@ -193,7 +193,7 @@ fn printed(entry: &ShortEntry) -> String {
 /// hold exactly the clusters `size` needs.
 fn read_file(volume: &mut Volume<Memory<'_>>, image: &[u8], first: u32, size: u64) -> Vec<u8> {
     let boot = *volume.boot_sector();
-    let cluster_bytes = u64::from(boot.bytes_per_cluster());
+    let cluster_size_bytes = u64::from(boot.bytes_per_cluster());
     if size == 0 {
         assert_eq!(first, 0, "an empty file owns no cluster");
         return Vec::new();
@@ -202,12 +202,12 @@ fn read_file(volume: &mut Volume<Memory<'_>>, image: &[u8], first: u32, size: u6
         .chain(Cluster::new(first))
         .map(|c| c.expect("the chain reads").get())
         .collect();
-    assert_eq!(clusters.len() as u64, size.div_ceil(cluster_bytes));
-    let sector = boot.sector_size().bytes();
+    assert_eq!(clusters.len() as u64, size.div_ceil(cluster_size_bytes));
+    let sector = boot.sector_size().size_bytes();
     let mut out = Vec::new();
     for cluster in clusters {
         let at = boot.cluster_first_sector(Cluster::new(cluster)).unwrap() as usize * sector;
-        out.extend_from_slice(&image[at..at + cluster_bytes as usize]);
+        out.extend_from_slice(&image[at..at + cluster_size_bytes as usize]);
     }
     out.truncate(size as usize);
     out

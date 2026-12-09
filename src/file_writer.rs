@@ -72,7 +72,7 @@ impl<D: SectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES> {
         index: u32,
     ) -> Result<Option<(u64, usize)>, ChainError<D::Error>> {
         let boot = self.boot;
-        let sector_bytes = u64::from(boot.sector_size().bytes() as u32);
+        let sector_size_bytes = u64::from(boot.sector_size().size_bytes() as u32);
         let byte = u64::from(index) * SLOT_BYTES as u64;
         let first = match (directory, boot.root_directory()) {
             (
@@ -83,13 +83,13 @@ impl<D: SectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES> {
                     entries,
                 },
             ) => {
-                let sector = byte / sector_bytes;
+                let sector = byte / sector_size_bytes;
                 if index >= u32::from(entries) || sector >= sectors {
                     return Ok(None);
                 }
                 return Ok(Some((
                     first_sector + sector,
-                    (byte % sector_bytes) as usize,
+                    (byte % sector_size_bytes) as usize,
                 )));
             }
             (0, RootDirectory::Cluster(root)) => root.get(),
@@ -121,8 +121,8 @@ impl<D: SectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES> {
         let sector = boot
             .first_sector_of(cluster)
             .ok_or(ChainError::NotADataCluster(Cluster(cluster)))?
-            + within / sector_bytes;
-        Ok(Some((sector, (within % sector_bytes) as usize)))
+            + within / sector_size_bytes;
+        Ok(Some((sector, (within % sector_size_bytes) as usize)))
     }
 
     /// Slot `index` of `directory`, or `None` past its end.
@@ -134,7 +134,7 @@ impl<D: SectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES> {
         let Some((sector, offset)) = self.slot_location(directory, index)? else {
             return Ok(None);
         };
-        let size = self.boot.sector_size().bytes();
+        let size = self.boot.sector_size().size_bytes();
         let mut buffer = [0u8; BUFFER_BYTES];
         self.read_sector(sector, &mut buffer[..size])?;
         let mut slot = [0u8; SLOT_BYTES];
@@ -181,7 +181,7 @@ impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES>
             return Ok(false);
         };
         self.begin_change()?;
-        let size = self.boot.sector_size().bytes();
+        let size = self.boot.sector_size().size_bytes();
         let mut buffer = [0u8; BUFFER_BYTES];
         self.read_sector(sector, &mut buffer[..size])?;
         buffer[offset..offset + SLOT_BYTES].copy_from_slice(slot);
@@ -237,7 +237,7 @@ impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES>
         for sector in 0..boot.sectors_per_cluster() {
             self.write_data(
                 start + u64::from(sector),
-                &zeros[..boot.sector_size().bytes()],
+                &zeros[..boot.sector_size().size_bytes()],
             )?;
         }
         Ok(())

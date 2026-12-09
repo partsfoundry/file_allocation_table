@@ -175,15 +175,15 @@ impl FileCursor {
         let Some(cluster) = self.current else {
             return Err(FileReadError::ShorterThanItsSize);
         };
-        let sector_bytes = boot.sector_size().bytes() as u32;
+        let sector_size_bytes = boot.sector_size().size_bytes() as u32;
         let within = self.position % per_cluster;
         let wrong_cluster = FileReadError::Chain(ChainError::NotADataCluster(Cluster(cluster)));
         let sector = boot
             .first_sector_of(cluster)
-            .and_then(|first| first.checked_add(u64::from(within / sector_bytes)))
+            .and_then(|first| first.checked_add(u64::from(within / sector_size_bytes)))
             .ok_or(wrong_cluster)?;
-        let offset = within % sector_bytes;
-        let len = (sector_bytes - offset)
+        let offset = within % sector_size_bytes;
+        let len = (sector_size_bytes - offset)
             .min(self.size_bytes - self.position)
             .min(u32::try_from(want).unwrap_or(u32::MAX));
         self.position += len;
@@ -256,7 +256,7 @@ impl<'v, D: SectorDevice, const BUFFER_BYTES: usize> FileReader<'v, D, BUFFER_BY
     /// [`FileReadError::Failed`](crate::FileReadError::Failed) on every call after an error.
     pub fn read(&mut self, buffer: &mut [u8]) -> Result<usize, FileReadError<D::Error>> {
         let boot = *self.volume.boot_sector();
-        let sector_bytes = boot.sector_size().bytes();
+        let sector_size_bytes = boot.sector_size().size_bytes();
         let mut filled = 0;
         // Every span holds at least one byte, so `buffer.len()` passes are enough, and a request
         // for zero bytes (the buffer is full) ends the loop. The bound keeps a cursor that
@@ -268,19 +268,19 @@ impl<'v, D: SectorDevice, const BUFFER_BYTES: usize> FileReader<'v, D, BUFFER_BY
             else {
                 break;
             };
-            let read = if span.offset == 0 && span.length_bytes == sector_bytes {
+            let read = if span.offset == 0 && span.length_bytes == sector_size_bytes {
                 // A whole sector goes straight into the caller's buffer.
                 self.volume
-                    .read_sector(span.sector, &mut buffer[filled..filled + sector_bytes])
+                    .read_sector(span.sector, &mut buffer[filled..filled + sector_size_bytes])
             } else {
                 self.volume
-                    .read_sector(span.sector, &mut self.buffer[..sector_bytes])
+                    .read_sector(span.sector, &mut self.buffer[..sector_size_bytes])
             };
             if let Err(error) = read {
                 self.cursor.failed = true;
                 return Err(FileReadError::Chain(error));
             }
-            if !(span.offset == 0 && span.length_bytes == sector_bytes) {
+            if !(span.offset == 0 && span.length_bytes == sector_size_bytes) {
                 buffer[filled..filled + span.length_bytes]
                     .copy_from_slice(&self.buffer[span.offset..span.offset + span.length_bytes]);
             }

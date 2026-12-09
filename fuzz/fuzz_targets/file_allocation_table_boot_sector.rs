@@ -33,7 +33,7 @@ impl SectorDevice for Image<'_> {
     }
 
     fn read_sector(&mut self, index: u64, buffer: &mut [u8]) -> Result<(), ()> {
-        assert_eq!(buffer.len(), self.sector.bytes());
+        assert_eq!(buffer.len(), self.sector.size_bytes());
         let start = usize::try_from(index)
             .map_err(|_| ())?
             .checked_mul(buffer.len())
@@ -73,7 +73,7 @@ fn check(bytes: &[u8], sector: SectorSize) {
     assert!(boot.clusters() >= 1 && data_end <= total);
     assert_eq!(
         u64::from(boot.bytes_per_cluster()),
-        per_cluster * sector.bytes() as u64
+        per_cluster * sector.size_bytes() as u64
     );
 
     for index in 0..=boot.table_count() {

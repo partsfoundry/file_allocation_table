@@ -214,7 +214,7 @@ impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES>
     /// Read volume-relative `sector` into the volume's own buffer, which the cache no longer
     /// describes.
     fn read_into_buffer(&mut self, sector: u64) -> Result<(), ChainError<D::Error>> {
-        let size = self.boot.sector_size().bytes();
+        let size = self.boot.sector_size().size_bytes();
         self.cached = None;
         self.device
             .read_sector(sector, &mut self.buffer[..size])
@@ -224,7 +224,7 @@ impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES>
     /// Write the volume's own buffer to volume-relative `sector`. Once the write succeeds the
     /// buffer is that sector's bytes, so the cache holds it.
     fn write_buffer(&mut self, sector: u64) -> Result<(), ChainError<D::Error>> {
-        let size = self.boot.sector_size().bytes();
+        let size = self.boot.sector_size().size_bytes();
         self.cached = None;
         self.device
             .write_sector(sector, &self.buffer[..size])
@@ -252,8 +252,8 @@ impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES>
         self.slot_cursor = None;
         let boot = self.boot;
         let file_allocation_table_type = boot.file_allocation_table_type();
-        let wanted = table::entry_bytes(file_allocation_table_type);
-        let size = boot.sector_size().bytes();
+        let wanted = table::entry_size_bytes(file_allocation_table_type);
+        let size = boot.sector_size().size_bytes();
         for copy in self.live_tables() {
             let (sector, within) = table::raw_position_in(&boot, cluster, copy)
                 .ok_or(ChainError::NotADataCluster(Cluster(cluster)))?;
@@ -295,8 +295,8 @@ impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES>
         self.slot_cursor = None;
         let boot = self.boot;
         let file_allocation_table_type = boot.file_allocation_table_type();
-        let wanted = table::entry_bytes(file_allocation_table_type);
-        let size = boot.sector_size().bytes();
+        let wanted = table::entry_size_bytes(file_allocation_table_type);
+        let size = boot.sector_size().size_bytes();
         // Every copy has one layout, so one placement of each entry answers for all copies.
         let (sector_new, within_new) = table::offset_in_table(&boot, new);
         let (sector_last, within_last) = table::offset_in_table(&boot, last);
@@ -348,7 +348,7 @@ impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES>
         self.writer.loaded = true;
         if let Some(sector) = self.boot.file_system_information_sector() {
             self.read_into_buffer(sector)?;
-            let size = self.boot.sector_size().bytes();
+            let size = self.boot.sector_size().size_bytes();
             if let Ok(info) =
                 FileSystemInformation::parse(&self.buffer[..size], self.boot.clusters())
             {
@@ -470,7 +470,7 @@ impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES>
     fn write_hints(&mut self) -> Result<(), ChainError<D::Error>> {
         if let Some(sector) = self.boot.file_system_information_sector() {
             self.read_into_buffer(sector)?;
-            let size = self.boot.sector_size().bytes();
+            let size = self.boot.sector_size().size_bytes();
             let free = self.writer.free_clusters;
             let next = self.writer.next_free;
             if FileSystemInformation::store(&mut self.buffer[..size], free, Some(next)) {
@@ -536,7 +536,7 @@ impl<D: crate::sector::SectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER
         let Some(sector) = self.boot.file_system_information_sector() else {
             return Ok(None);
         };
-        let size = self.boot.sector_size().bytes();
+        let size = self.boot.sector_size().size_bytes();
         let mut buffer = [0u8; BUFFER_BYTES];
         self.device
             .read_sector(sector, &mut buffer[..size])

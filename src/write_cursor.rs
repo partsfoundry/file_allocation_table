@@ -202,7 +202,7 @@ impl WriteState {
         data: &[u8],
         scratch: &mut [u8],
     ) -> Result<usize, WriteError<M::Error>> {
-        let sector_bytes = boot.sector_size().bytes();
+        let sector_size_bytes = boot.sector_size().size_bytes();
         let per_cluster = boot.bytes_per_cluster();
         let room = u64::from(u32::MAX - self.position);
         let want = usize::try_from(room).map_or(data.len(), |room| data.len().min(room));
@@ -227,20 +227,20 @@ impl WriteState {
             let within = self.position % per_cluster;
             let sector = boot
                 .first_sector_of(cluster)
-                .and_then(|first| first.checked_add(u64::from(within / sector_bytes as u32)))
+                .and_then(|first| first.checked_add(u64::from(within / sector_size_bytes as u32)))
                 .ok_or(ChainError::NotADataCluster(Cluster(cluster)))?;
-            let offset = (within % sector_bytes as u32) as usize;
-            let len = (sector_bytes - offset).min(want - done);
-            if offset == 0 && len == sector_bytes {
+            let offset = (within % sector_size_bytes as u32) as usize;
+            let len = (sector_size_bytes - offset).min(want - done);
+            if offset == 0 && len == sector_size_bytes {
                 medium.write_data(sector, &data[done..done + len])?;
             } else {
-                let buffer = &mut scratch[..sector_bytes];
+                let buffer = &mut scratch[..sector_size_bytes];
                 let sector_start = self.position - offset as u32;
                 let kept = if sector_start >= self.size_bytes {
                     0
                 } else {
                     medium.read_data(sector, buffer)?;
-                    ((self.size_bytes - sector_start) as usize).min(sector_bytes)
+                    ((self.size_bytes - sector_start) as usize).min(sector_size_bytes)
                 };
                 medium.merge(buffer, kept, offset, &data[done..done + len]);
                 medium.write_data(sector, buffer)?;

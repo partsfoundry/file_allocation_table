@@ -113,7 +113,7 @@ fn formatted_by_this_crate(
     let options = build(FormatOptions::new(size, u64::from(sectors)));
     let format = FormatPlan::new(options, &mut NoClock).expect("a legal format");
     let mut image = Memory {
-        bytes: vec![0xEEu8; sectors as usize * size.bytes()],
+        bytes: vec![0xEEu8; sectors as usize * size.size_bytes()],
         bytes_per_sector: size,
     };
     format.write_to(&mut image).unwrap();
@@ -123,7 +123,7 @@ fn formatted_by_this_crate(
 /// The volume parses, rust-fatfs mounts it with our cluster count, `fsck` accepts it, and this
 /// crate's writer fills it and rust-fatfs reads the files back.
 fn check(label: &str, format: &FormatPlan, image: Memory) {
-    let boot = BootSector::parse(&image.bytes[..image.bytes_per_sector.bytes()])
+    let boot = BootSector::parse(&image.bytes[..image.bytes_per_sector.size_bytes()])
         .expect("our boot sector parses");
     assert_eq!(
         boot.file_allocation_table_type(),

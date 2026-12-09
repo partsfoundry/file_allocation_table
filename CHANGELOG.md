@@ -3,6 +3,13 @@
 Dates are UTC. One line per release, what changed and why, so a reader of the diff has the
 sentence beside it.
 
+## 0.2.0
+
+- Every count of bytes is named with a quantity word before `_bytes`. Breaking: `SectorSize::bytes`
+  is now `SectorSize::size_bytes`, and the `buffer_bytes` field of `ReadError::SectorLargerThanBuffer`
+  is now `buffer_size_bytes`. No deprecated spellings remain. Private helpers follow the same rule
+  (`entry_bytes` is `entry_size_bytes`).
+
 ## 0.1.0
 
 - First release. Reads, writes and formats File Allocation Table (FAT) volumes in all three widths

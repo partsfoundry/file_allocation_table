@@ -416,7 +416,7 @@ impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES>
         slots: &[[u8; SLOT_BYTES]],
         reaches_end: bool,
     ) -> Result<(), WriteError<D::Error>> {
-        let size = self.boot.sector_size().bytes();
+        let size = self.boot.sector_size().size_bytes();
         let mut buffer = [0u8; BUFFER_BYTES];
         let mut open = None;
         for (index, slot) in (start..).zip(slots) {
@@ -547,7 +547,7 @@ impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES>
         let first = boot
             .first_sector_of(cluster)
             .ok_or(ChainError::NotADataCluster(Cluster(cluster)))?;
-        let size = boot.sector_size().bytes();
+        let size = boot.sector_size().size_bytes();
         let mut sector = [0u8; BUFFER_BYTES];
         for (at, (name, target)) in [(b".          ", cluster), (b"..         ", parent)]
             .iter()

@@ -18,7 +18,7 @@ struct Memory {
 
 impl Memory {
     fn sector(&mut self, index: u64) -> Result<&mut [u8], u64> {
-        let length = self.bytes_per_sector.bytes();
+        let length = self.bytes_per_sector.size_bytes();
         let start = usize::try_from(index).map_err(|_| index)? * length;
         self.bytes.get_mut(start..start + length).ok_or(index)
     }
@@ -48,7 +48,7 @@ impl WritableSectorDevice for Memory {
 fn formatted(bytes_per_sector: SectorSize, sectors: u64) -> Memory {
     let plan = FormatPlan::new(FormatOptions::new(bytes_per_sector, sectors), &mut NoClock)
         .expect("a plan");
-    let length = usize::try_from(sectors).expect("fits") * bytes_per_sector.bytes();
+    let length = usize::try_from(sectors).expect("fits") * bytes_per_sector.size_bytes();
     let mut device = Memory {
         bytes: vec![0; length],
         bytes_per_sector,
@@ -114,7 +114,7 @@ fn a_buffer_shorter_than_the_device_sector_is_refused() {
         refused,
         Err(ReadError::SectorLargerThanBuffer {
             device: SectorSize::Bytes4096,
-            buffer_bytes: 512,
+            buffer_size_bytes: 512,
         })
     ));
 }

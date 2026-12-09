@@ -30,10 +30,10 @@ fn every_entry_lies_inside_the_table() {
     let table = boot.active_table().unwrap_or(0);
     let first = boot.table_first_sector(table).unwrap();
     let end = first + boot.table_sectors();
-    let size = boot.sector_size().bytes();
+    let size = boot.sector_size().size_bytes();
     assert!(at >= first && at < end);
     assert!(within < size);
-    if within + entry_bytes(boot.file_allocation_table_type()) > size {
+    if within + entry_size_bytes(boot.file_allocation_table_type()) > size {
         assert!(boot.file_allocation_table_type() == FileAllocationTableType::Fat12);
         assert!(at + 1 < end);
     }

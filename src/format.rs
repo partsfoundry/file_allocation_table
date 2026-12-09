@@ -209,14 +209,14 @@ impl Geometry {
         total_sectors: u32,
     ) -> Result<Geometry, GeometryError> {
         let fat32 = kind == FileAllocationTableType::Fat32;
-        let bytes = sector_size.bytes() as u32;
+        let sector_size_bytes = sector_size.size_bytes() as u32;
         let reserved_sectors = if fat32 { FAT32_RESERVED } else { 1 };
         let root_entries = if fat32 { 0 } else { ROOT_ENTRIES };
-        let root_sectors = (root_entries * 32).div_ceil(bytes);
+        let root_sectors = (root_entries * 32).div_ceil(sector_size_bytes);
         let after_reserved = total_sectors
             .checked_sub(reserved_sectors + root_sectors)
             .ok_or(GeometryError::TooSmall)?;
-        let divisor = (bytes / 2 * cluster_sectors + 2) / if fat32 { 2 } else { 1 };
+        let divisor = (sector_size_bytes / 2 * cluster_sectors + 2) / if fat32 { 2 } else { 1 };
         let mut table_sectors = after_reserved.div_ceil(divisor);
         // Start the data area on a cluster boundary, so a cluster begins where a device block does.
         // FAT32 grows its tables a sector at a time (two tables move the start by two, and its 32
@@ -245,7 +245,7 @@ impl Geometry {
                 .checked_sub(first_data)
                 .ok_or(GeometryError::TooSmall)?;
             clusters = data_sectors / cluster_sectors;
-            let capacity = u64::from(table_sectors) * u64::from(bytes) * 8 / bits;
+            let capacity = u64::from(table_sectors) * u64::from(sector_size_bytes) * 8 / bits;
             if capacity < u64::from(clusters) + 2 {
                 table_sectors += 1;
                 continue;
@@ -293,7 +293,7 @@ impl Geometry {
         // A jump every FAT driver expects to find, over the BPB. Nothing executes it here.
         out[0..3].copy_from_slice(&[0xEB, if fat32 { 0x58 } else { 0x3C }, 0x90]);
         out[3..11].copy_from_slice(b"MSWIN4.1"); // BS_OEMName; the spec's own recommendation
-        put16(out, 11, self.bytes_per_sector.bytes() as u16); // BPB_BytsPerSec
+        put16(out, 11, self.bytes_per_sector.size_bytes() as u16); // BPB_BytsPerSec
         out[13] = self.cluster_sectors as u8; // BPB_SecPerClus
         put16(out, 14, self.reserved_sectors as u16); // BPB_RsvdSecCnt
         out[16] = 2; // BPB_NumFATs
@@ -390,8 +390,8 @@ pub(crate) fn by_volume_size(
         (67_108_864, 32),
         (u64::MAX, 64),
     ];
-    let bytes = sector_size.bytes() as u64;
-    let units = u64::from(total_sectors) * bytes / 512;
+    let sector_size_bytes = sector_size.size_bytes() as u64;
+    let units = u64::from(total_sectors) * sector_size_bytes / 512;
     let kind = kind.unwrap_or(if units <= 8_400 {
         FileAllocationTableType::Fat12
     } else if units < 1_048_576 {
@@ -411,7 +411,7 @@ pub(crate) fn by_volume_size(
     if units_per_cluster == 0 {
         return (kind, None);
     }
-    let sectors = (u64::from(units_per_cluster) * 512 / bytes).max(1) as u32;
+    let sectors = (u64::from(units_per_cluster) * 512 / sector_size_bytes).max(1) as u32;
     (kind, Some(sectors))
 }
 
@@ -588,7 +588,7 @@ impl FormatPlan {
     /// [`FillError::PastMetadata`] when `index` is at or past [`FormatPlan::metadata_sectors`].
     pub fn fill_sector(&self, index: u64, out: &mut [u8]) -> Result<(), FillError> {
         let g = &self.geometry;
-        if out.len() != g.bytes_per_sector.bytes() {
+        if out.len() != g.bytes_per_sector.size_bytes() {
             return Err(FillError::WrongLength);
         }
         let index = match u32::try_from(index) {
@@ -638,7 +638,7 @@ impl FormatPlan {
     /// are written and the ones after it are not.
     pub fn write_to<D: WritableSectorDevice>(&self, device: &mut D) -> Result<(), D::Error> {
         let mut sector = [0u8; SectorSize::MAXIMUM_BYTES];
-        let size = self.geometry.bytes_per_sector.bytes();
+        let size = self.geometry.bytes_per_sector.size_bytes();
         for index in 0..self.metadata_sectors() {
             if self.fill_sector(index, &mut sector[..size]).is_ok() {
                 device.write_sector(index, &sector[..size])?;

@@ -406,7 +406,7 @@ impl<'v, D: SectorDevice, const BUFFER_BYTES: usize> Directory<'v, D, BUFFER_BYT
         let Some(sector) = self.source.next_sector(self.volume, &boot) else {
             return Ok(false);
         };
-        let size = boot.sector_size().bytes();
+        let size = boot.sector_size().size_bytes();
         self.volume.read_sector(sector?, &mut self.buffer[..size])?;
         self.at = 0;
         Ok(true)
@@ -440,7 +440,7 @@ impl<'v, D: SectorDevice, const BUFFER_BYTES: usize> Directory<'v, D, BUFFER_BYT
     }
 
     fn next_slot(&mut self) -> Option<IndexedSlot<D::Error>> {
-        let size = self.volume.boot_sector().sector_size().bytes();
+        let size = self.volume.boot_sector().sector_size().size_bytes();
         let file_allocation_table_type = self.volume.boot_sector().file_allocation_table_type();
         if self.at >= size {
             match self.fill() {

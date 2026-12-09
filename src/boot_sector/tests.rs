@@ -592,7 +592,7 @@ impl SectorDevice for Image<'_> {
     }
 
     fn read_sector(&mut self, index: u64, buffer: &mut [u8]) -> Result<(), u64> {
-        assert_eq!(buffer.len(), self.bytes_per_sector.bytes());
+        assert_eq!(buffer.len(), self.bytes_per_sector.size_bytes());
         self.reads += 1;
         let start = index as usize * buffer.len();
         let bytes = self.bytes.get(start..start + buffer.len()).ok_or(index)?;

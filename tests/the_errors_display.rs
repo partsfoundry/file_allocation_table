@@ -201,7 +201,7 @@ fn every_boot_sector_read_error_has_its_own_message_and_its_source() {
         },
         ReadError::SectorLargerThanBuffer {
             device: SectorSize::Bytes4096,
-            buffer_bytes: 512,
+            buffer_size_bytes: 512,
         },
     ]);
     assert_eq!(
@@ -227,7 +227,7 @@ fn every_boot_sector_read_error_has_its_own_message_and_its_source() {
     assert!(mismatch.source().is_none());
     let larger = ReadError::<DeviceGone>::SectorLargerThanBuffer {
         device: SectorSize::Bytes4096,
-        buffer_bytes: 512,
+        buffer_size_bytes: 512,
     };
     assert!(larger.source().is_none());
 }

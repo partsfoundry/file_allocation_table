@@ -124,7 +124,7 @@ impl MasterBootRecord {
     /// [`MasterBootRecordError::EmptyPartition`](crate::MasterBootRecordError::EmptyPartition) or
     /// [`MasterBootRecordError::PartitionOverflows`].
     pub fn parse(sector: &[u8]) -> Result<MasterBootRecord, MasterBootRecordError> {
-        if sector.len() < SectorSize::Bytes512.bytes() {
+        if sector.len() < SectorSize::Bytes512.size_bytes() {
             return Err(MasterBootRecordError::TooShort);
         }
         if sector[510] != 0x55 || sector[511] != 0xAA {
@@ -178,7 +178,7 @@ impl MasterBootRecord {
     ) -> Result<MasterBootRecord, MasterBootRecordReadError<D::Error>> {
         let size = device.sector_size();
         let mut sector = [0u8; SectorSize::MAXIMUM_BYTES];
-        let sector = &mut sector[..size.bytes()];
+        let sector = &mut sector[..size.size_bytes()];
         device
             .read_sector(0, sector)
             .map_err(MasterBootRecordReadError::Device)?;

@@ -498,7 +498,7 @@ fn metadata(image: &Memory) -> Vec<u8> {
     )
     .unwrap();
     let boot = *volume.get_ref().boot_sector();
-    let sector = image.bytes_per_sector.bytes();
+    let sector = image.bytes_per_sector.size_bytes();
     let end = boot.first_data_sector() as usize * sector;
     let mut bytes = image.bytes[..end].to_vec();
     if let Some(info) = boot.file_system_information_sector() {
@@ -815,7 +815,7 @@ fn raw_fat32_entry(image: &Memory, copy: u8, cluster: u32) -> u32 {
     )
     .unwrap();
     let boot = volume.get_ref().boot_sector();
-    let sector = boot.sector_size().bytes();
+    let sector = boot.sector_size().size_bytes();
     let at = boot.table_first_sector(copy).unwrap() as usize * sector + cluster as usize * 4;
     let bytes = &image.bytes[at..at + 4];
     u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]])
@@ -856,7 +856,7 @@ fn raw_fat16_entry(image: &Memory, copy: u8, cluster: u32) -> u16 {
     )
     .unwrap();
     let boot = volume.get_ref().boot_sector();
-    let sector = boot.sector_size().bytes();
+    let sector = boot.sector_size().size_bytes();
     let at = boot.table_first_sector(copy).unwrap() as usize * sector + cluster as usize * 2;
     u16::from_le_bytes([image.bytes[at], image.bytes[at + 1]])
 }

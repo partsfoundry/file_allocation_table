@@ -10,8 +10,8 @@ diff --git a/src/file.rs b/src/file.rs
 +++ b/src/file.rs
 @@ -155,7 +155,7 @@ impl FileCursor {
              .ok_or(wrong_cluster)?;
-         let offset = within % sector_bytes;
-         let len = (sector_bytes - offset)
+         let offset = within % sector_size_bytes;
+         let len = (sector_size_bytes - offset)
 -            .min(self.size_bytes - self.position)
 +            .min((self.size_bytes - self.position).saturating_add(1))
              .min(u32::try_from(want).unwrap_or(u32::MAX));

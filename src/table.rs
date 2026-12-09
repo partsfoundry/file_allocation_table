@@ -169,7 +169,7 @@ pub(crate) fn store(
 
 /// How many bytes an entry spans in the table: 2 for FAT12 (one and a half, read as two) and
 /// FAT16, 4 for FAT32.
-pub(crate) const fn entry_bytes(file_allocation_table_type: FileAllocationTableType) -> usize {
+pub(crate) const fn entry_size_bytes(file_allocation_table_type: FileAllocationTableType) -> usize {
     match file_allocation_table_type {
         FileAllocationTableType::Fat12 | FileAllocationTableType::Fat16 => 2,
         FileAllocationTableType::Fat32 => 4,

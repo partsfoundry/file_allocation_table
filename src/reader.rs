@@ -199,10 +199,10 @@ impl<D: SectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES> {
             );
         }
         let device_sector = device.sector_size();
-        if device_sector.bytes() > BUFFER_BYTES {
+        if device_sector.size_bytes() > BUFFER_BYTES {
             return Err(ReadError::SectorLargerThanBuffer {
                 device: device_sector,
-                buffer_bytes: BUFFER_BYTES,
+                buffer_size_bytes: BUFFER_BYTES,
             });
         }
         let boot = BootSector::read_with(&mut device, options)?;
@@ -243,7 +243,7 @@ impl<D: SectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES> {
     pub(crate) fn load(&mut self, sector: u64) -> Result<(), ChainError<D::Error>> {
         if self.cached != Some(sector) {
             self.cached = None;
-            let size = self.boot.sector_size().bytes();
+            let size = self.boot.sector_size().size_bytes();
             self.device
                 .read_sector(sector, &mut self.buffer[..size])
                 .map_err(ChainError::Device)?;
@@ -291,9 +291,9 @@ impl<D: SectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES> {
         )
         .ok_or(ChainError::NotADataCluster(Cluster(index)))?;
         let file_allocation_table_type = self.boot.file_allocation_table_type();
-        let size = self.boot.sector_size().bytes();
+        let size = self.boot.sector_size().size_bytes();
         let mut bytes = [0u8; 4];
-        let wanted = table::entry_bytes(file_allocation_table_type);
+        let wanted = table::entry_size_bytes(file_allocation_table_type);
         self.load(sector)?;
         // FAT16 and FAT32 entries are aligned to their width, so only FAT12's split.
         let here = wanted.min(size - within);

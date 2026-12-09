@@ -57,17 +57,17 @@ impl<E> fmt::Display for ReadError<E> {
             ReadError::SectorSizeMismatch { device, volume } => write!(
                 f,
                 "the device has {}-byte sectors and the volume {}-byte sectors",
-                device.bytes(),
-                volume.bytes()
+                device.size_bytes(),
+                volume.size_bytes()
             ),
             ReadError::SectorLargerThanBuffer {
                 device,
-                buffer_bytes,
+                buffer_size_bytes,
             } => write!(
                 f,
                 "the device has {}-byte sectors and the volume's buffer holds {} bytes",
-                device.bytes(),
-                buffer_bytes
+                device.size_bytes(),
+                buffer_size_bytes
             ),
         }
     }

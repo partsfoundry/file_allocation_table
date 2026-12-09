@@ -174,7 +174,7 @@ struct Plan {
     label: String,
     expected: Vec<(String, Vec<u8>)>,
     total: u32,
-    cluster_bytes: usize,
+    cluster_size_bytes: usize,
 }
 
 impl Plan {
@@ -191,7 +191,7 @@ impl Plan {
         let used: usize = self
             .expected
             .iter()
-            .map(|(_, b)| b.len().div_ceil(self.cluster_bytes))
+            .map(|(_, b)| b.len().div_ceil(self.cluster_size_bytes))
             .sum();
         assert_eq!(
             lamfat_free_clusters(&image.bytes) as usize,
@@ -208,7 +208,7 @@ impl Plan {
 
 /// Create ten files of sizes around the sector and cluster boundaries.
 fn create_files(volume: &mut WritableVolume<Memory, NoClock>, plan: &mut Plan, fat_type: FatType) {
-    let c = plan.cluster_bytes;
+    let c = plan.cluster_size_bytes;
     let sizes = [0, 1, 511, 512, 513, c - 1, c, c + 1, 3 * c + 17, 100_000];
     for (i, size) in sizes.iter().enumerate() {
         let name = format!("FILE{i}.BIN");
@@ -237,7 +237,7 @@ fn create_files(volume: &mut WritableVolume<Memory, NoClock>, plan: &mut Plan, f
 
 /// Overwrite across a cluster boundary, append, shrink, grow, empty and delete.
 fn change_files(volume: &mut WritableVolume<Memory, NoClock>, plan: &mut Plan) {
-    let c = plan.cluster_bytes;
+    let c = plan.cluster_size_bytes;
     let entry = volume.get_mut().lookup("FILE9.BIN").unwrap();
     {
         let mut writer = volume.open_file_writer(&entry).unwrap();
@@ -286,7 +286,7 @@ fn the_writer_agrees(label: &str, mebibytes: usize, fat_type: FatType, sector: u
         label: label.to_string(),
         expected: Vec::new(),
         total: volume.get_mut().count_free_clusters().unwrap(),
-        cluster_bytes: volume.get_mut().boot_sector().bytes_per_cluster() as usize,
+        cluster_size_bytes: volume.get_mut().boot_sector().bytes_per_cluster() as usize,
     };
     create_files(&mut volume, &mut plan, fat_type);
     let image = volume.into_device();

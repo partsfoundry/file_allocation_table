@@ -97,9 +97,9 @@ fn entries_lie_at_their_widths_offsets() {
     assert_eq!(entry_position(&boot, 128), Some((first + 1, 0)));
     assert_eq!(entry_position(&boot, 0), None);
     assert_eq!(entry_position(&boot, boot.clusters() + 2), None);
-    assert_eq!(entry_bytes(FileAllocationTableType::Fat12), 2);
-    assert_eq!(entry_bytes(FileAllocationTableType::Fat16), 2);
-    assert_eq!(entry_bytes(FileAllocationTableType::Fat32), 4);
+    assert_eq!(entry_size_bytes(FileAllocationTableType::Fat12), 2);
+    assert_eq!(entry_size_bytes(FileAllocationTableType::Fat16), 2);
+    assert_eq!(entry_size_bytes(FileAllocationTableType::Fat32), 4);
 }
 
 #[test]

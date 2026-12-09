@@ -84,7 +84,7 @@ fn the_table_has_an_entry_for_every_cluster() {
         FileAllocationTableType::Fat16 => 16,
         FileAllocationTableType::Fat32 => 32,
     };
-    let held = boot.table_sectors() * boot.sector_size().bytes() as u64 * 8;
+    let held = boot.table_sectors() * boot.sector_size().size_bytes() as u64 * 8;
     assert!((u64::from(boot.clusters()) + 2) * bits <= held);
 }
 

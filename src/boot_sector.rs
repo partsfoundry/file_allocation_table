@@ -149,7 +149,7 @@ pub enum ReadError<E> {
         /// What the device reports.
         device: SectorSize,
         /// The buffer's length in bytes.
-        buffer_bytes: usize,
+        buffer_size_bytes: usize,
     },
 }
 
@@ -358,8 +358,8 @@ impl BootSector {
 
         // Every sum and product below is taken in u64, where none of them can overflow: the
         // largest is 65535 + 255 * (2^32 - 1) + 2^16 sectors.
-        let root_sectors =
-            (u64::from(root_entries) * 32 + sector_size.bytes() as u64 - 1) >> sector_size.shift();
+        let root_sectors = (u64::from(root_entries) * 32 + sector_size.size_bytes() as u64 - 1)
+            >> sector_size.shift();
         let root_first = reserved_sectors + u64::from(tables) * table_sectors;
         let first_data_sector = root_first + root_sectors;
         let data_sectors = total_sectors
@@ -462,7 +462,7 @@ impl BootSector {
     ) -> Result<BootSector, ReadError<D::Error>> {
         let size = device.sector_size();
         let mut buffer = [0u8; SectorSize::MAXIMUM_BYTES];
-        let buffer = &mut buffer[..size.bytes()];
+        let buffer = &mut buffer[..size.size_bytes()];
         device.read_sector(0, buffer).map_err(ReadError::Device)?;
         let boot = BootSector::parse_with(buffer, options).map_err(ReadError::Refused)?;
         if boot.bytes_per_sector != size {
@@ -486,7 +486,7 @@ impl BootSector {
 
     /// Bytes per cluster: from 512 to 512 KiB.
     pub const fn bytes_per_cluster(&self) -> u32 {
-        (self.bytes_per_sector.bytes() as u32) << self.cluster_shift
+        (self.bytes_per_sector.size_bytes() as u32) << self.cluster_shift
     }
 
     /// The FAT type, from the cluster count.

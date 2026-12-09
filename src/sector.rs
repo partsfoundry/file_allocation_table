@@ -36,7 +36,7 @@ impl SectorSize {
     }
 
     /// The size in bytes.
-    pub const fn bytes(self) -> usize {
+    pub const fn size_bytes(self) -> usize {
         match self {
             SectorSize::Bytes512 => 512,
             SectorSize::Bytes1024 => 1024,
@@ -158,9 +158,9 @@ mod tests {
             SectorSize::Bytes2048,
             SectorSize::Bytes4096,
         ] {
-            assert_eq!(SectorSize::from_bytes(size.bytes() as u16), Some(size));
-            assert_eq!(1usize << size.shift(), size.bytes());
-            assert!(size.bytes() <= SectorSize::MAXIMUM_BYTES);
+            assert_eq!(SectorSize::from_bytes(size.size_bytes() as u16), Some(size));
+            assert_eq!(1usize << size.shift(), size.size_bytes());
+            assert!(size.size_bytes() <= SectorSize::MAXIMUM_BYTES);
         }
         for bytes in [0u16, 256, 511, 513, 768, 8192, u16::MAX] {
             assert_eq!(SectorSize::from_bytes(bytes), None);

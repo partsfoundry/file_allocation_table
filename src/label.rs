@@ -59,7 +59,7 @@ impl<D: SectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES> {
                 return Ok(Some(VolumeLabel(entry.short_name())));
             }
         }
-        let size = self.boot.sector_size().bytes();
+        let size = self.boot.sector_size().size_bytes();
         let mut sector = [0u8; BUFFER_BYTES];
         self.read_sector(0, &mut sector[..size])?;
         let (signature, label) = Self::boot_label_at(self.boot.file_allocation_table_type());
@@ -100,7 +100,7 @@ impl<D: WritableSectorDevice, const BUFFER_BYTES: usize> Volume<D, BUFFER_BYTES>
         if let Some(backup) = self.boot.backup_boot_sector() {
             copies[1] = Some(backup);
         }
-        let size = self.boot.sector_size().bytes();
+        let size = self.boot.sector_size().size_bytes();
         let (signature, at) = Self::boot_label_at(self.boot.file_allocation_table_type());
         for sector_index in copies.into_iter().flatten() {
             let mut sector = [0u8; BUFFER_BYTES];

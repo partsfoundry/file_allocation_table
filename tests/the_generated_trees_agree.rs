@@ -133,7 +133,7 @@ enum Node {
 /// The volume a case formats.
 #[derive(Debug, Clone, Copy)]
 struct Geometry {
-    sector_bytes: u16,
+    sector_size_bytes: u16,
     sectors_per_cluster: u32,
     total_sectors: u64,
     kind: FileAllocationTableType,
@@ -143,8 +143,8 @@ struct Geometry {
 }
 
 impl Geometry {
-    fn cluster_bytes(&self) -> usize {
-        self.sector_bytes as usize * self.sectors_per_cluster as usize
+    fn cluster_size_bytes(&self) -> usize {
+        self.sector_size_bytes as usize * self.sectors_per_cluster as usize
     }
 }
 
@@ -187,7 +187,7 @@ fn geometry_near(sector: SectorSize, sectors_per_cluster: u32, target: u32) -> G
     plan.write_to(&mut probe).expect("the format writes");
     let root_slots = u32::from(u16::from_le_bytes([probe.bytes[17], probe.bytes[18]]));
     Geometry {
-        sector_bytes: sector.bytes() as u16,
+        sector_size_bytes: sector.size_bytes() as u16,
         sectors_per_cluster,
         total_sectors: total,
         kind: plan.file_allocation_table_type(),
@@ -602,7 +602,7 @@ fn plan(
     longest: usize,
 ) -> (Vec<Operation>, BTreeMap<String, Node>) {
     let mut planner = Planner {
-        cluster: geometry.cluster_bytes(),
+        cluster: geometry.cluster_size_bytes(),
         longest,
         budget: geometry.clusters as usize / 3,
         used: 0,
@@ -652,7 +652,7 @@ struct Memory {
 impl Memory {
     fn new(sector: SectorSize, total_sectors: u64) -> Memory {
         Memory {
-            bytes: vec![0; total_sectors as usize * sector.bytes()],
+            bytes: vec![0; total_sectors as usize * sector.size_bytes()],
             sector,
         }
     }
@@ -687,7 +687,7 @@ impl WritableSectorDevice for Memory {
 
 /// A fresh volume of `geometry`, formatted by this crate.
 fn formatted(geometry: &Geometry) -> Memory {
-    let sector = SectorSize::from_bytes(geometry.sector_bytes).unwrap();
+    let sector = SectorSize::from_bytes(geometry.sector_size_bytes).unwrap();
     let options = FormatOptions::new(sector, geometry.total_sectors)
         .with_sectors_per_cluster(geometry.sectors_per_cluster)
         .with_volume_id(0x5EED_0001);
@@ -1286,7 +1286,7 @@ fn case(writer: Writer, seed: u64, mtools_present: bool) {
     // directory taken, it refuses a name of more slots than a cluster holds. Names it writes stay
     // within one cluster's slots; the other writers take names up to 200 characters.
     let longest = match writer {
-        Writer::Mtools => 200.min(13 * (geometry.cluster_bytes() / 32 - 1)),
+        Writer::Mtools => 200.min(13 * (geometry.cluster_size_bytes() / 32 - 1)),
         _ => 200,
     };
     let (operations, tree) = plan(&mut generator, &geometry, longest);
@@ -1306,7 +1306,7 @@ fn case(writer: Writer, seed: u64, mtools_present: bool) {
         "{label}: {:?}, {} clusters of {} bytes, {} operations, {files} files, {} directories, depth {depth}",
         geometry.kind,
         geometry.clusters,
-        geometry.cluster_bytes(),
+        geometry.cluster_size_bytes(),
         operations.len(),
         entries.len() - files,
     );

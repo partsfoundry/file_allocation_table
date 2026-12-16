@@ -4,10 +4,12 @@ The defect: a used slot no longer ends the run, so the finder reports a run that
 
 Expected to fail: the harness's `assert_ne!(kinds[i], SlotKind::Used)`.
 
+Region: 1 src/directory_writer.rs RunFinder::push sha256:d30c92fb097889daea4ae13beb9cc149d273f66267e6683b22de90bc586d1007
+
 diff --git a/src/directory_writer.rs b/src/directory_writer.rs
 --- a/src/directory_writer.rs
 +++ b/src/directory_writer.rs
-@@ -62,10 +62,7 @@ impl RunFinder {
+@@ -66,10 +66,7 @@
          let index = self.at;
          self.at += 1;
          match kind {

@@ -4,10 +4,12 @@ The defect: the base is allowed one byte too many, so the tail starts at the eig
 
 Expected to fail: the harness's `assert!((1..=6).contains(&tilde))`.
 
+Region: 1 src/long_name.rs LongName sha256:603b543aa9becfca702fccfcdaaaf63f69e1d0b7272bc4f9c0d4978ef6c59fe2
+
 diff --git a/src/long_name.rs b/src/long_name.rs
 --- a/src/long_name.rs
 +++ b/src/long_name.rs
-@@ -144,7 +144,7 @@ impl LongName {
+@@ -143,7 +143,7 @@
          }
          let tail_len = digits + 1;
          let mut out = [b' '; 11];

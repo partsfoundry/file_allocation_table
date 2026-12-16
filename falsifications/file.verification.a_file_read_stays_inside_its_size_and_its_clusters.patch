@@ -5,10 +5,12 @@ not a multiple of the sector size returns a byte of the cluster's slack to the c
 
 Expected to fail: the harness's assertion that the position never passes the size.
 
+Region: 1 src/file.rs FileCursor::span sha256:11321fb6cc74417cf68fd880ffecc48a06cf5ad464970ec4ab080c2e1c43d536
+
 diff --git a/src/file.rs b/src/file.rs
 --- a/src/file.rs
 +++ b/src/file.rs
-@@ -155,7 +155,7 @@ impl FileCursor {
+@@ -184,7 +184,7 @@
              .ok_or(wrong_cluster)?;
          let offset = within % sector_size_bytes;
          let len = (sector_size_bytes - offset)

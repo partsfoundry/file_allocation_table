@@ -4,10 +4,12 @@ The defect: the length check allows twelve bytes, so a twelve-byte label is acce
 
 Expected to fail: the harness's `assert!(legal)`.
 
+Region: 1 src/format.rs - sha256:fc649eeb81e25173d7f911b98b338255ee2e409acb93f4716287cc647b62bfcb
+
 diff --git a/src/format.rs b/src/format.rs
 --- a/src/format.rs
 +++ b/src/format.rs
-@@ -161,7 +161,7 @@ pub(crate) fn label_bytes(label: &str) -> Option<[u8; 11]> {
+@@ -167,7 +167,7 @@
  
  /// [`label_bytes`] over the text's bytes, which the proof reaches without a text to validate.
  pub(crate) fn label_from_bytes(bytes: &[u8]) -> Option<[u8; 11]> {

@@ -6,10 +6,12 @@ that checks the padding the specification requires.
 
 Expected to fail: the harness's `assert_eq!(unit, expected)`.
 
+Region: 1 src/long_name.rs LongName::unit_or_padding sha256:121736b6a6985738b155c40d18c77c6f92961286d4711b6e1483083accce57a5
+
 diff --git a/src/long_name.rs b/src/long_name.rs
 --- a/src/long_name.rs
 +++ b/src/long_name.rs
-@@ -179,7 +179,7 @@ impl LongName {
+@@ -212,7 +212,7 @@
          } else if position == self.unit_count {
              0x0000
          } else {

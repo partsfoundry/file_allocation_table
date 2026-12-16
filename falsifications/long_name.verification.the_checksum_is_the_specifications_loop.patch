@@ -7,10 +7,12 @@ recomputes it over the alias rejects the run.
 
 Expected to fail: the harness's `assert_eq!(checksum(&short), sum)`.
 
+Region: 1 src/long_name.rs - sha256:e1e98c9608949acadf1f135b40d41327ae2ffbb7d91af57b45d550a3387a4a4c
+
 diff --git a/src/long_name.rs b/src/long_name.rs
 --- a/src/long_name.rs
 +++ b/src/long_name.rs
-@@ -220,7 +220,7 @@ fn short_byte(unit: u16) -> u8 {
+@@ -253,7 +253,7 @@
  pub(crate) fn checksum(short: &[u8; 11]) -> u8 {
      short
          .iter()

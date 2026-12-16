@@ -4,10 +4,12 @@ The defect: the digits of the number go into the tail in reverse, so the twelfth
 
 Expected to fail: the harness's `assert_eq!(read, number)`.
 
+Region: 1 src/long_name.rs LongName sha256:0eea036894c94957296f88750b3c62637d32a8adde9b291c6e6c40603b21c71f
+
 diff --git a/src/long_name.rs b/src/long_name.rs
 --- a/src/long_name.rs
 +++ b/src/long_name.rs
-@@ -138,7 +138,7 @@ impl LongName {
+@@ -137,7 +137,7 @@
          // `number` is 1 or more here, so `ilog10` is defined and the digit count has no loop.
          let digits = number.ilog10() as usize + 1;
          let mut rest = number;

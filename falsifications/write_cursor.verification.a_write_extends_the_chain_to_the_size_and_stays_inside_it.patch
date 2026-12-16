@@ -4,10 +4,12 @@ The defect: a write that ends before the file does shrinks the size to where it 
 
 Expected to fail: the harness's `assert_eq!(state.size as usize, size)`.
 
+Region: 1 src/write_cursor.rs WriteState::write sha256:4164a06bfc5165676f6a216ab4e4f4a817d9f488171432a12320bb29dca9f206
+
 diff --git a/src/write_cursor.rs b/src/write_cursor.rs
 --- a/src/write_cursor.rs
 +++ b/src/write_cursor.rs
-@@ -280,7 +280,7 @@ impl WriteState {
+@@ -247,7 +247,7 @@
              }
              self.position += len as u32;
              done += len;

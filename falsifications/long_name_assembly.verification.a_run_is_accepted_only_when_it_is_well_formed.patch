@@ -5,10 +5,12 @@ that belongs to another entry, or to a name since changed, is joined to an entry
 
 Expected to fail: the harness's `assert_eq!(piece.checksum(), checksum(&short))`.
 
+Region: 1 src/long_name_assembly.rs Assembler sha256:7e6eb1a6bb9573ac8d45226e56821217d11006bbe9d8f2c58d36ff55837e670d
+
 diff --git a/src/long_name_assembly.rs b/src/long_name_assembly.rs
 --- a/src/long_name_assembly.rs
 +++ b/src/long_name_assembly.rs
-@@ -201,7 +201,7 @@ impl<const UNITS: usize> Assembler<UNITS> {
+@@ -179,7 +179,7 @@
          if next != 0 {
              return Err(LongFileNameError::Incomplete);
          }

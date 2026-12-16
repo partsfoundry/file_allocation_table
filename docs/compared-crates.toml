@@ -3,9 +3,10 @@
 # and the section together, and its weekly run opens an issue when one of them releases a newer
 # version.
 
-# Crates the section names without comparing: dependencies of the crates compared (core_io,
-# bytemuck) and the traits behind this crate's own feature (embedded-io).
-other-names = ["core_io", "embedded-io", "bytemuck"]
+# The section the check reads is the README's short one, which names no dependency of a compared
+# crate and none of this crate's own features. The survey in `docs/how-it-differs.md` names them,
+# and that page is not the section this file is held to.
+other-names = []
 
 [[crate]]
 name = "fatfs"

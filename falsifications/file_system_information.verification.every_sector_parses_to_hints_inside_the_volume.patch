@@ -4,10 +4,12 @@ The defect: the parse believes a free count above the volume's cluster count, so
 
 Expected to fail: the harness's `assert!(free <= clusters)`.
 
+Region: 1 src/file_system_information.rs FileSystemInformation::parse sha256:7f06be11aa8144eebac4040524fd8ddb35d2d822ee813b5b0c936e899ad605a5
+
 diff --git a/src/file_system_information.rs b/src/file_system_information.rs
 --- a/src/file_system_information.rs
 +++ b/src/file_system_information.rs
-@@ -93,7 +93,7 @@ impl FileSystemInformation {
+@@ -84,7 +84,7 @@
          let free = word(sector, FREE_COUNT_AT)?;
          let next = word(sector, NEXT_FREE_AT)?;
          Ok(FileSystemInformation {

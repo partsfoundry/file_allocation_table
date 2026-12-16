@@ -5,10 +5,12 @@ volume holds before the walk stops.
 
 Expected to fail: the harness's `assert!(yielded <= clusters)`.
 
+Region: 1 src/reader.rs Walk::advance sha256:bcfffc2f24dee47a5c0478265d3d40ae5f05f607b83342b4515635847551d0c4
+
 diff --git a/src/reader.rs b/src/reader.rs
 --- a/src/reader.rs
 +++ b/src/reader.rs
-@@ -336,7 +336,7 @@ impl Walk {
+@@ -489,7 +489,7 @@
              },
              _ => return None,
          };

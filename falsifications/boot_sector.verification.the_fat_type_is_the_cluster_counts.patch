@@ -5,10 +5,12 @@ Its table holds 12-bit entries and the reader would decode them 16 bits at a tim
 
 Expected to fail: the harness's `assert!((4085..65525).contains(&clusters))`.
 
+Region: 1 src/boot_sector.rs FAT16_MINIMUM_CLUSTERS sha256:bd9e8f5be7f96eb99191bc4ec074639fbb5564f8c1dcf072802ac69d9fe206aa
+
 diff --git a/src/boot_sector.rs b/src/boot_sector.rs
 --- a/src/boot_sector.rs
 +++ b/src/boot_sector.rs
-@@ -11,7 +11,7 @@
+@@ -9,7 +9,7 @@
  use crate::sector::{SectorDevice, SectorSize};
  
  /// The cluster count below which a volume is FAT12, by the specification's rule.

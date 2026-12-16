@@ -4,10 +4,12 @@ The defect: the next-free hint is stored four bytes late, over the reserved byte
 
 Expected to fail: the harness's check that every byte outside 488 to 495 is as it was.
 
+Region: 1 src/file_system_information.rs NEXT_FREE_AT sha256:c483a4240b7d430b80354e535440e0db0212782769f4575b2e24b6a3c63e99ba
+
 diff --git a/src/file_system_information.rs b/src/file_system_information.rs
 --- a/src/file_system_information.rs
 +++ b/src/file_system_information.rs
-@@ -21,7 +21,7 @@ const TRAIL_SIGNATURE: u32 = 0xAA55_0000;
+@@ -19,7 +19,7 @@
  /// Where `FSI_Free_Count` starts.
  const FREE_COUNT_AT: usize = 488;
  /// Where `FSI_Nxt_Free` starts.

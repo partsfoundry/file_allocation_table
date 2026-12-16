@@ -6,10 +6,12 @@ taken it reports one already taken, which the writer would give to a second entr
 
 Expected to fail: the harness's `assert!(marks.contains(&below))`.
 
+Region: 1 src/directory_writer.rs AliasWindow::first_free sha256:163e5d29e96a7e2d0b7279e420d56ae8d17a9f1d00876c3b5977d776d1ae2ae5
+
 diff --git a/src/directory_writer.rs b/src/directory_writer.rs
 --- a/src/directory_writer.rs
 +++ b/src/directory_writer.rs
-@@ -135,7 +135,7 @@ impl<const WORDS: usize> AliasWindow<WORDS> {
+@@ -151,7 +151,7 @@
              .iter()
              .enumerate()
              .find(|(_, word)| **word != u64::MAX)?;

@@ -6,10 +6,12 @@ root directory at a cluster number its `BPB` never stated.
 
 Expected to fail: the harness's `assert_eq!(strict, Err(ParseError::LayoutContradictsClusterCount))`.
 
+Region: 1 src/boot_sector.rs layout_type sha256:63e78e9b72305b87076bfc7fc39d0f71649b6f3403371b031ab97566990037cb
+
 diff --git a/src/boot_sector.rs b/src/boot_sector.rs
 --- a/src/boot_sector.rs
 +++ b/src/boot_sector.rs
-@@ -229,7 +229,7 @@
+@@ -237,7 +237,7 @@
          table_sectors_16,
          root_entries,
      );

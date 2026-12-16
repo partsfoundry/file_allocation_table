@@ -4,10 +4,12 @@ The defect: the cut walks one cluster too far, so it ends the chain one cluster 
 
 Expected to fail: the harness's `assert_eq!(length(&mut model, first), Some(kept))`.
 
+Region: 1 src/allocation.rs truncate_chain sha256:81214904af5daa4bab70f3bed07ac4a084192f10a740093d99582934fbe920a9
+
 diff --git a/src/allocation.rs b/src/allocation.rs
 --- a/src/allocation.rs
 +++ b/src/allocation.rs
-@@ -131,7 +131,7 @@ pub(crate) fn truncate_chain<L: LinksMut>(
+@@ -137,7 +137,7 @@
      }
      let mut walk = Walk::new(first);
      let mut last = first;

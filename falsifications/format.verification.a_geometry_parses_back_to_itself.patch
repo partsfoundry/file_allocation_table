@@ -4,10 +4,12 @@ The defect: the table is checked against the clusters alone and not the two rese
 
 Expected to fail: the harness's `.expect("the reader accepts what the format wrote")`.
 
+Region: 1 src/format.rs Geometry::new sha256:e8979a1196136f7c6151f842c852d067581c5fec0104488f05a8671c7aa4fa70
+
 diff --git a/src/format.rs b/src/format.rs
 --- a/src/format.rs
 +++ b/src/format.rs
-@@ -240,7 +240,7 @@ impl Geometry {
+@@ -246,7 +246,7 @@
                  .ok_or(GeometryError::TooSmall)?;
              clusters = data_sectors / cluster_sectors;
              let capacity = u64::from(table_sectors) * u64::from(sector_size_bytes) * 8 / bits;

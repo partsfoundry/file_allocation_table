@@ -4,10 +4,12 @@ The defect: the user bits are added to the stored byte instead of replacing the 
 
 Expected to fail: the harness's `assert_eq!(result & USER_BITS, set.bits())`.
 
+Region: 1 src/attributes.rs apply sha256:aa6e7f484aff56afdf1a7df6adfec325c7afa2d45154b04f6b5322294a604e1f
+
 diff --git a/src/attributes.rs b/src/attributes.rs
 --- a/src/attributes.rs
 +++ b/src/attributes.rs
-@@ -96,7 +96,7 @@ impl Attributes {
+@@ -113,7 +113,7 @@
  /// **`DIR_Attr` after the user bits become `new`**: the directory and label bits and the two bits
  /// the specification reserves keep their value.
  pub(crate) const fn apply(stored: u8, new: Attributes) -> u8 {

@@ -6,11 +6,13 @@ its file disappears from the listing.
 
 Expected to fail: the harness's `assert!(long)`.
 
+Region: 1 src/directory.rs LONG_NAME_MASK sha256:b173adeeeb54adac8a9a6edf3cbbe8639865d1eeeea2316f56037e3e92ce09e4
+
 diff --git a/src/directory.rs b/src/directory.rs
 index db35192..adb4a2c 100644
 --- a/src/directory.rs
 +++ b/src/directory.rs
-@@ -27,7 +27,7 @@ const DIRECTORY: u8 = 0x10;
+@@ -28,7 +28,7 @@
  /// The low four attribute bits together, which mark a long-name slot.
  const LONG_NAME: u8 = READ_ONLY | HIDDEN | SYSTEM | VOLUME_ID;
  /// The attribute bits a long-name test looks at: the six the specification defines.

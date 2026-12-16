@@ -4,10 +4,12 @@ The defect: the slack is zeroed one byte late, so the first byte past the end of
 
 Expected to fail: the harness's `assert_eq!(buffer[probe], 0)` for the probe just past the kept bytes.
 
+Region: 1 src/write_cursor.rs merge_partial sha256:115b3106dee56c78aa1e138bb5e29aea4746e5f6a43bd17173922bd7805c095d
+
 diff --git a/src/write_cursor.rs b/src/write_cursor.rs
 --- a/src/write_cursor.rs
 +++ b/src/write_cursor.rs
-@@ -128,7 +128,8 @@ pub(crate) trait Medium: LinksMut {
+@@ -89,7 +89,8 @@
  /// past the end of the file, so `offset <= kept`.
  pub(crate) fn merge_partial(buffer: &mut [u8], kept: usize, offset: usize, bytes: &[u8]) {
      let kept = kept.min(buffer.len());

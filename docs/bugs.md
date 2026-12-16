@@ -8,7 +8,7 @@ the clock must supply, and the measured cost of filling a directory.
   crash leaks a cluster and never shares one, with one exception. A rename writes the new entry
   before it frees the old one, so a crash between the two leaves two entries naming one chain.
   `fsck.fat` reports that as shared clusters. The other order would lose the file on the same
-  crash. A directory grows by a cluster that is zeroed before it is linked, so a crash never shows
+  crash. A directory grows by a cluster the crate zeroes before it links it, so a crash never shows
   a directory the bytes a device held there. A write has no barrier: the device decides when a
   write reaches the medium.
 - Write amplification. Every new cluster costs table writes, so small clusters multiply the
@@ -27,9 +27,9 @@ the clock must supply, and the measured cost of filling a directory.
   seconds, and the access date at midnight, since FAT keeps no access time of day. No call sets a
   time directly; a copy sets the clock to its source's times before `create_file` and before its
   last `write`.
-- An entry is a copy of its directory slot at the time it was read, and a write does not update it,
-  so look the entry up again after a write. Opening a reader or a writer, a rename, a removal or
-  an attribute change through a stale entry refuses with `EntryChanged`.
+- An entry keeps a copy of its directory slot from the moment the crate reads it, and a write does
+  not update it, so look the entry up again after a write. Opening a reader or a writer, a rename,
+  a removal or an attribute change through a stale entry refuses with `EntryChanged`.
 - The crate refuses a name with a character outside the Basic Multilingual Plane. It stores a
   lower-case 8.3 name as a long name, since it writes no lower-case flag. It reads the flags that
   Windows and Linux write: `cased_short_name` shows such a name in lower case, and `short_name`

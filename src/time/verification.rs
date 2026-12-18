@@ -26,7 +26,7 @@ fn last_day(year: u16, month: u8) -> u8 {
 /// the access date is the write date, and the time comes back exactly as it went in.
 #[kani::proof]
 fn any_time_packs_to_legal_fields() {
-    let (year, month, day, hour, minute, second): (u16, u8, u8, u8, u8, u8) = (
+    let (year, month, day, hour, minute, seconds): (u16, u8, u8, u8, u8, u8) = (
         kani::any(),
         kani::any(),
         kani::any(),
@@ -39,8 +39,8 @@ fn any_time_packs_to_legal_fields() {
         && day <= last_day(year, month)
         && hour <= 23
         && minute <= 59
-        && second <= 59;
-    let Ok(now) = CivilDateTime::new(year, month, day, hour, minute, second) else {
+        && seconds <= 59;
+    let Ok(now) = CivilDateTime::new(year, month, day, hour, minute, seconds) else {
         assert!(!calendar);
         return;
     };
@@ -70,7 +70,7 @@ fn any_time_packs_to_legal_fields() {
     assert_eq!(((time >> 5) & 0x3F) as u8, minute);
     assert_eq!(
         (time & 0x1F) as u8 * 2 + stamp.creation_tenths / 100,
-        second
+        seconds
     );
 }
 

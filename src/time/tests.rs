@@ -2,8 +2,8 @@
 
 use super::*;
 
-fn at(year: u16, month: u8, day: u8, hour: u8, minute: u8, second: u8) -> CivilDateTime {
-    CivilDateTime::new(year, month, day, hour, minute, second).expect("a real date")
+fn at(year: u16, month: u8, day: u8, hour: u8, minute: u8, seconds: u8) -> CivilDateTime {
+    CivilDateTime::new(year, month, day, hour, minute, seconds).expect("a real date")
 }
 
 /// The packed fields of a time that must be legal.

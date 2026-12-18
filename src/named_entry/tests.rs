@@ -100,9 +100,9 @@ fn a_run_does_not_leak_into_the_entry_after_its_own() {
     let mut volume = Volume::open(image).unwrap();
     let mut entries = volume.root_named_entries();
     assert!(entries.next().unwrap().unwrap().long_name().is_some());
-    let second = entries.next().unwrap().unwrap();
-    assert_eq!(second.long_name(), None);
-    assert_eq!(second.long_name_refusal(), None);
+    let following_entry = entries.next().unwrap().unwrap();
+    assert_eq!(following_entry.long_name(), None);
+    assert_eq!(following_entry.long_name_refusal(), None);
 }
 
 #[test]

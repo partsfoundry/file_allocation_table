@@ -41,21 +41,21 @@ fn allocation_takes_the_first_free_cluster_from_the_hint_and_ends_the_chain_ther
 #[test]
 fn extending_a_chain_links_the_old_end_to_the_new_cluster() {
     let mut volume = WritableVolume::open(Image::fat12(), NoClock).unwrap();
-    let first = volume.get_mut().allocate_cluster(None).unwrap();
-    let second = volume.get_mut().allocate_cluster(Some(first)).unwrap();
-    let third = volume.get_mut().allocate_cluster(Some(second)).unwrap();
-    let chain: [u32; 3] = [first, second, third];
+    let head = volume.get_mut().allocate_cluster(None).unwrap();
+    let middle = volume.get_mut().allocate_cluster(Some(head)).unwrap();
+    let tail = volume.get_mut().allocate_cluster(Some(middle)).unwrap();
+    let chain: [u32; 3] = [head, middle, tail];
     let mut walked = [0u32; 3];
     for (slot, cluster) in walked
         .iter_mut()
-        .zip(volume.get_mut().chain(Cluster::new(first)))
+        .zip(volume.get_mut().chain(Cluster::new(head)))
     {
         *slot = cluster.unwrap().0;
     }
     assert_eq!(walked, chain);
     assert_eq!(
-        volume.get_mut().allocate_cluster(Some(first)),
-        Err(AllocationError::NotTheEndOfAChain(first))
+        volume.get_mut().allocate_cluster(Some(head)),
+        Err(AllocationError::NotTheEndOfAChain(head))
     );
 }
 
@@ -782,22 +782,25 @@ fn freeing_a_cluster_whose_entry_straddles_sectors_keeps_its_neighbors_link() {
         last = Some(cluster);
     }
     assert_eq!(last, Some(682));
-    let second = volume.get_mut().allocate_cluster(None).unwrap();
-    assert_eq!(second, 683);
-    let mut tail = second;
+    let neighbor_chain_start = volume.get_mut().allocate_cluster(None).unwrap();
+    assert_eq!(neighbor_chain_start, 683);
+    let mut tail = neighbor_chain_start;
     for _ in 0..4 {
         tail = volume.get_mut().allocate_cluster(Some(tail)).unwrap();
     }
     assert_eq!(volume.get_mut().truncate_chain(first, 400).unwrap(), 281);
     let walked: Vec<u32> = volume
         .get_mut()
-        .chain(Cluster::new(second))
+        .chain(Cluster::new(neighbor_chain_start))
         .map(|cluster| cluster.unwrap().get())
         .collect();
     assert_eq!(walked, [683, 684, 685, 686, 687]);
     assert_eq!(volume.get_mut().chain(Cluster::new(first)).count(), 400);
     volume.get_mut().deallocate_chain(first).unwrap();
-    volume.get_mut().deallocate_chain(second).unwrap();
+    volume
+        .get_mut()
+        .deallocate_chain(neighbor_chain_start)
+        .unwrap();
     volume.mark_clean().unwrap();
     assert_eq!(metadata(&volume.into_device()), original);
 }
@@ -915,13 +918,16 @@ fn a_link_writes_only_the_live_table_when_mirroring_is_off() {
         image.bytes[40] = 0x80 | live;
         image.bytes[41] = 0;
         let mut volume = WritableVolume::open(image, NoClock).unwrap();
-        let first = volume.get_mut().allocate_cluster(None).unwrap();
-        let second = volume.get_mut().allocate_cluster(Some(first)).unwrap();
+        let head_cluster = volume.get_mut().allocate_cluster(None).unwrap();
+        let linked_cluster = volume
+            .get_mut()
+            .allocate_cluster(Some(head_cluster))
+            .unwrap();
         let image = volume.into_device();
-        assert_eq!(raw_fat32_entry(&image, live, first), second);
-        assert_eq!(raw_fat32_entry(&image, live, second), 0x0FFF_FFFF);
-        assert_eq!(raw_fat32_entry(&image, 1 - live, first), 0);
-        assert_eq!(raw_fat32_entry(&image, 1 - live, second), 0);
+        assert_eq!(raw_fat32_entry(&image, live, head_cluster), linked_cluster);
+        assert_eq!(raw_fat32_entry(&image, live, linked_cluster), 0x0FFF_FFFF);
+        assert_eq!(raw_fat32_entry(&image, 1 - live, head_cluster), 0);
+        assert_eq!(raw_fat32_entry(&image, 1 - live, linked_cluster), 0);
     }
 }
 

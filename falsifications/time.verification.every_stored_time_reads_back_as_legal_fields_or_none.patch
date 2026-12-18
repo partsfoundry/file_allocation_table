@@ -6,7 +6,7 @@ refused as no time, or a time that is not the stored one.
 
 Expected to fail: the harness's `assert!(!legal)`.
 
-Region: 1 src/time.rs unpack sha256:5c6defdf5147bc0efa7110b971b3d1bc47d2ddcfdb299f9acb9f3693e9aba123
+Region: 1 src/time.rs unpack sha256:e634148c2d8878aefb0013bdd70f75b68beabd63fc24e1bab789f72933b1f452
 
 diff --git a/src/time.rs b/src/time.rs
 --- a/src/time.rs
@@ -14,7 +14,7 @@ diff --git a/src/time.rs b/src/time.rs
 @@ -339,7 +339,7 @@
  /// count, or `None` when a field is outside its range or the day is past the end of its month. The
  /// zero timestamp has month 0, so it is `None`: the entry carries no time.
- pub(crate) const fn unpack(date: u16, time: u16, odd_second: u8) -> Option<CivilDateTime> {
+ pub(crate) const fn unpack(date: u16, time: u16, odd_seconds: u8) -> Option<CivilDateTime> {
 -    let month = ((date >> 5) & 0xF) as u8;
 +    let month = ((date >> 5) & 0x1F) as u8;
      let day = (date & 0x1F) as u8;

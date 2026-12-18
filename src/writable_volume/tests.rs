@@ -20,8 +20,8 @@ impl Clock for Shared<'_> {
     }
 }
 
-fn at(year: u16, month: u8, day: u8, hour: u8, minute: u8, second: u8) -> Option<CivilDateTime> {
-    Some(CivilDateTime::new(year, month, day, hour, minute, second).expect("a real date"))
+fn at(year: u16, month: u8, day: u8, hour: u8, minute: u8, seconds: u8) -> Option<CivilDateTime> {
+    Some(CivilDateTime::new(year, month, day, hour, minute, seconds).expect("a real date"))
 }
 
 /// The root directory's first sector in the test image.
@@ -454,7 +454,7 @@ fn a_refused_writer_stays_usable_once_the_clock_is_right() {
 }
 
 #[test]
-fn the_boundaries_through_a_volume_refuse_one_second_outside_and_accept_the_edge() {
+fn the_boundaries_through_a_volume_refuse_the_nearest_outside_time_and_accept_the_edge() {
     let (time, readings) = (Cell::new(None), Cell::new(0));
     let mut volume = WritableVolume::open(
         Image::fat12(),

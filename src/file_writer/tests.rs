@@ -593,18 +593,28 @@ fn an_overwrite_in_a_later_sector_zeroes_stale_bytes_past_the_end_of_the_file() 
         .unwrap()
         .write(&[1; 600])
         .unwrap();
-    let first = volume.get_mut().lookup("TAIL.BIN").unwrap().first_cluster();
-    let second = volume.get_mut().chain(first).nth(1).unwrap().unwrap().get();
+    let first_cluster = volume.get_mut().lookup("TAIL.BIN").unwrap().first_cluster();
+    let following_cluster = volume
+        .get_mut()
+        .chain(first_cluster)
+        .nth(1)
+        .unwrap()
+        .unwrap()
+        .get();
     let mut image = volume.into_device();
-    // Cluster `second`'s sector holds file bytes 512 to 599; byte 200 of it is past the end.
-    image.bytes[(6 + second as usize - 2) * 512 + 200] = 0xEE;
+    // Cluster `following_cluster`'s sector holds file bytes 512 to 599; byte 200 of it is past
+    // the end.
+    image.bytes[(6 + following_cluster as usize - 2) * 512 + 200] = 0xEE;
     let mut volume = WritableVolume::open(image, NoClock).unwrap();
     let entry = volume.get_mut().lookup("TAIL.BIN").unwrap();
     let mut writer = volume.open_file_writer(&entry).unwrap();
     writer.set_position(520);
     writer.write(&[9]).unwrap();
     let image = volume.into_device();
-    assert_eq!(image.bytes[(6 + second as usize - 2) * 512 + 200], 0);
+    assert_eq!(
+        image.bytes[(6 + following_cluster as usize - 2) * 512 + 200],
+        0
+    );
 }
 
 #[test]
@@ -634,7 +644,7 @@ fn growing_by_several_buffers_from_empty_and_by_exactly_two_works() {
 }
 
 #[test]
-fn a_second_writer_from_the_entry_create_file_returned_is_refused_and_leaks_nothing() {
+fn another_writer_from_the_entry_create_file_returned_is_refused_and_leaks_nothing() {
     let mut volume = WritableVolume::open(Image::fat12(), NoClock).unwrap();
     let created = volume
         .create_file(DirectoryCluster::ROOT, "TWICE.BIN")

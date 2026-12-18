@@ -371,9 +371,9 @@ fn a_volume_with_one_sector_to_each_table_keeps_its_label_in_the_root() {
     format.fill_sector(root, &mut sector).unwrap();
     assert_eq!(&sector[..11], b"SMALL      ");
     assert_eq!(sector[11], 0x08);
-    let mut second_table = [0u8; 512];
-    format.fill_sector(root - 1, &mut second_table).unwrap();
-    assert_eq!(second_table[0], 0xF8);
+    let mut table_copy = [0u8; 512];
+    format.fill_sector(root - 1, &mut table_copy).unwrap();
+    assert_eq!(table_copy[0], 0xF8);
 }
 
 #[test]

@@ -186,10 +186,10 @@ fn padding_that_is_not_the_specifications_is_refused() {
 fn a_last_piece_with_no_name_in_it_is_refused() {
     let short = b"A       TXT";
     let sum = checksum(short);
-    let mut second = [0xFFFFu16; 13];
-    second[0] = 0;
+    let mut nameless_piece = [0xFFFFu16; 13];
+    nameless_piece[0] = 0;
     let run = [
-        LongNameEntry::from_parts(0x42, sum, second),
+        LongNameEntry::from_parts(0x42, sum, nameless_piece),
         LongNameEntry::from_parts(1, sum, [0x41; 13]),
     ];
     assert_eq!(assemble(&run, short), Err(LongFileNameError::BadPadding));

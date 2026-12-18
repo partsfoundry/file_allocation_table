@@ -381,7 +381,7 @@ fn names_and_stale_entries_are_refused() {
 }
 
 #[test]
-fn a_second_writer_from_the_entry_create_file_returned_is_refused_and_nothing_leaks() {
+fn another_writer_from_the_entry_create_file_returned_is_refused_and_nothing_leaks() {
     let mut volume = WritableVolume::open(formatted(8, FatType::Fat16, 512), NoClock).unwrap();
     let created = volume
         .create_file(DirectoryCluster::ROOT, "HELLO.TXT")

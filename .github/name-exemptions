@@ -1,0 +1,5 @@
+# Names whose sense adjacency cannot read, each with the reason the name is allowed.
+# `second` is the time unit of CivilDateTime, not an ordinal: the private field, its getter and
+# the CivilDateTimeError variant name the calendar's second beside year, month, day, hour and
+# minute.
+time::second the time unit of CivilDateTime, not an ordinal

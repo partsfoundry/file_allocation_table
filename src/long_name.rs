@@ -389,12 +389,12 @@ mod tests {
         assert_eq!(&first[26..28], &[0, 0]);
         assert!(first[28..32].iter().all(|b| *b == 0xFF));
 
-        let mut second = [0u8; 32];
-        n.entry(1, 0xA5, &mut second);
-        assert_eq!(second[0], 0x01);
-        assert_eq!(&second[1..11], b"B\0O\0O\0T\0R\0");
-        assert_eq!(&second[14..26], b"I\0S\0C\0V\x006\x004\0");
-        assert_eq!(&second[28..32], b".\0E\0");
+        let mut earlier_entry = [0u8; 32];
+        n.entry(1, 0xA5, &mut earlier_entry);
+        assert_eq!(earlier_entry[0], 0x01);
+        assert_eq!(&earlier_entry[1..11], b"B\0O\0O\0T\0R\0");
+        assert_eq!(&earlier_entry[14..26], b"I\0S\0C\0V\x006\x004\0");
+        assert_eq!(&earlier_entry[28..32], b".\0E\0");
     }
 
     /// A name that fills its last entry exactly carries no terminating zero and no padding.

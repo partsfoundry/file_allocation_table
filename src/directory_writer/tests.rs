@@ -110,7 +110,7 @@ fn an_alias_past_the_first_window_is_the_next_free_number() {
         .unwrap()
         .first_cluster();
     let long = LongName::new("Long File.txt").unwrap();
-    let mut seventh = None;
+    let mut alias_seven_entry = None;
     for number in 1..=ALIAS_WINDOW + 6 {
         let alias = long.alias_numbered(number).unwrap();
         let entry = volume
@@ -118,7 +118,7 @@ fn an_alias_past_the_first_window_is_the_next_free_number() {
             .unwrap();
         assert_eq!(entry.short_name(), alias);
         if number == 7 {
-            seventh = Some(entry);
+            alias_seven_entry = Some(entry);
         }
     }
     let entry = volume
@@ -134,7 +134,7 @@ fn an_alias_past_the_first_window_is_the_next_free_number() {
         )
         .unwrap();
     assert_eq!(entry.short_name(), *b"LON~1031TXT");
-    volume.remove_file(&seventh.unwrap()).unwrap();
+    volume.remove_file(&alias_seven_entry.unwrap()).unwrap();
     let entry = volume
         .create_file(DirectoryCluster(directory.0), "Long File 2.txt")
         .unwrap();
@@ -292,19 +292,19 @@ fn a_stale_slot_after_the_end_marker_is_ended_in_the_same_sector_or_the_next() {
 #[test]
 fn colliding_long_names_take_successive_aliases_and_a_freed_alias_is_reused() {
     let mut volume = WritableVolume::open(Image::fat12(), NoClock).unwrap();
-    let first = volume
+    let entry_one = volume
         .create_file(DirectoryCluster::ROOT, "Long File One.txt")
         .unwrap();
-    let second = volume
+    let entry_two = volume
         .create_file(DirectoryCluster::ROOT, "Long File Two.txt")
         .unwrap();
-    assert_eq!(first.short_name(), *b"LONGFI~1TXT");
-    assert_eq!(second.short_name(), *b"LONGFI~2TXT");
-    volume.remove_file(&first).unwrap();
-    let third = volume
+    assert_eq!(entry_one.short_name(), *b"LONGFI~1TXT");
+    assert_eq!(entry_two.short_name(), *b"LONGFI~2TXT");
+    volume.remove_file(&entry_one).unwrap();
+    let entry_three = volume
         .create_file(DirectoryCluster::ROOT, "Long File Three.txt")
         .unwrap();
-    assert_eq!(third.short_name(), *b"LONGFI~1TXT");
+    assert_eq!(entry_three.short_name(), *b"LONGFI~1TXT");
     assert!(volume.get_mut().lookup("long file three.TXT").is_ok());
     assert_eq!(
         volume.create_file(DirectoryCluster::ROOT, "LONG FILE TWO.txt"),

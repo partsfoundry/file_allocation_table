@@ -97,7 +97,7 @@ impl CivilDateTime {
         day: u8,
         hour: u8,
         minute: u8,
-        second: u8,
+        seconds: u8,
     ) -> Result<CivilDateTime, CivilDateTimeError> {
         if month < 1 || month > 12 {
             return Err(CivilDateTimeError::Month);
@@ -111,7 +111,7 @@ impl CivilDateTime {
         if minute > 59 {
             return Err(CivilDateTimeError::Minute);
         }
-        if second > 59 {
+        if seconds > 59 {
             return Err(CivilDateTimeError::Second);
         }
         Ok(CivilDateTime {
@@ -120,7 +120,7 @@ impl CivilDateTime {
             day,
             hour,
             minute,
-            second,
+            second: seconds,
         })
     }
 
@@ -335,16 +335,16 @@ impl Stamp {
     }
 }
 
-/// **Unpack a stored date and time**, with `odd_second` (0 or 1) added to the time's two-second
+/// **Unpack a stored date and time**, with `odd_seconds` (0 or 1) added to the time's two-second
 /// count, or `None` when a field is outside its range or the day is past the end of its month. The
 /// zero timestamp has month 0, so it is `None`: the entry carries no time.
-pub(crate) const fn unpack(date: u16, time: u16, odd_second: u8) -> Option<CivilDateTime> {
+pub(crate) const fn unpack(date: u16, time: u16, odd_seconds: u8) -> Option<CivilDateTime> {
     let month = ((date >> 5) & 0xF) as u8;
     let day = (date & 0x1F) as u8;
     let hour = (time >> 11) as u8;
     let minute = ((time >> 5) & 0x3F) as u8;
-    let second = (time & 0x1F) as u8 * 2 + odd_second;
-    match CivilDateTime::new(FIRST_YEAR + (date >> 9), month, day, hour, minute, second) {
+    let seconds = (time & 0x1F) as u8 * 2 + odd_seconds;
+    match CivilDateTime::new(FIRST_YEAR + (date >> 9), month, day, hour, minute, seconds) {
         Ok(time) => Some(time),
         Err(_) => None,
     }

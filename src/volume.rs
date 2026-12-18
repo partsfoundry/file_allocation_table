@@ -735,10 +735,13 @@ mod tests {
     #[test]
     fn both_copies_of_the_table_are_the_same_bytes() {
         let v = volume();
-        let first = RESERVED_SECTORS as u64;
-        let second = first + v.table_sectors() as u64;
+        let first_table = RESERVED_SECTORS as u64;
+        let mirror_table = first_table + v.table_sectors() as u64;
         for offset in [0, 1, 7, v.table_sectors() as u64 - 1] {
-            assert_eq!(sector(&v, first + offset), sector(&v, second + offset));
+            assert_eq!(
+                sector(&v, first_table + offset),
+                sector(&v, mirror_table + offset)
+            );
         }
     }
 
@@ -1002,7 +1005,7 @@ mod tests {
     /// A 255-unit name is twenty entries, so the directory crosses into its second sector and
     /// the file's short entry is slot 22. Only the first two sectors hold anything.
     #[test]
-    fn the_longest_name_reaches_the_second_sector_of_the_boot_directory() {
+    fn the_longest_name_reaches_the_next_sector_of_the_boot_directory() {
         let name = "n".repeat(251) + ".efi";
         let v = VolumeLayoutOptions::new(ESP_SECTORS)
             .with_hidden_sectors(2048)
@@ -1016,8 +1019,8 @@ mod tests {
         assert_eq!(slots[21][0], 1);
         assert_eq!(&slots[22][..11], b"NNNNNN~1EFI");
         assert_eq!(slots[23], [0; DIRECTORY_ENTRY_BYTES]);
-        let third = v.cluster_first_sector(BOOT_CLUSTER) + 2;
-        assert_eq!(sector(&v, third), [0; BYTES_PER_SECTOR]);
+        let next_sector = v.cluster_first_sector(BOOT_CLUSTER) + 2;
+        assert_eq!(sector(&v, next_sector), [0; BYTES_PER_SECTOR]);
     }
 
     #[test]

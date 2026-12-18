@@ -36,8 +36,8 @@ impl Clock for Shared<'_> {
     }
 }
 
-fn at(year: u16, month: u8, day: u8, hour: u8, minute: u8, second: u8) -> Option<CivilDateTime> {
-    Some(CivilDateTime::new(year, month, day, hour, minute, second).expect("a real date"))
+fn at(year: u16, month: u8, day: u8, hour: u8, minute: u8, seconds: u8) -> Option<CivilDateTime> {
+    Some(CivilDateTime::new(year, month, day, hour, minute, seconds).expect("a real date"))
 }
 
 /// A volume held in memory, read and written one sector at a time.

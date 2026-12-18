@@ -4,14 +4,14 @@ The defect: the constructor lets a month of 13 through, so a clock that reports 
 
 Expected to fail: the harness's `assert!(calendar)` after a successful construction.
 
-Region: 1 src/time.rs CivilDateTime::new sha256:f26f00759dd4f06e1281cc4b780e516463c8b92b519c719aa1661825cf9c91dd
+Region: 1 src/time.rs CivilDateTime::new sha256:a30bfb50e76f86e60fe5ae7924658c2582b42b8109c4dfa0481288a13fa670c0
 
 diff --git a/src/time.rs b/src/time.rs
 --- a/src/time.rs
 +++ b/src/time.rs
 @@ -99,7 +99,7 @@
          minute: u8,
-         second: u8,
+         seconds: u8,
      ) -> Result<CivilDateTime, CivilDateTimeError> {
 -        if month < 1 || month > 12 {
 +        if month < 1 || month > 13 {

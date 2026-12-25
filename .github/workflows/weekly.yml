@@ -13,7 +13,7 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: partsfoundry/crate-workflows/.github/workflows/weekly.yml@cc7b36fa1475ada66bbf95bf7e0572dcb845952a # v34
+    uses: partsfoundry/crate-workflows/.github/workflows/weekly.yml@894ab0b3168d3c16732504d09461661967a17da0 # v36
     secrets:
       SETTINGS_TOKEN: ${{ secrets.SETTINGS_TOKEN }}
   # The generated-tree tests run twelve cases on each pull request. Once a week they run many

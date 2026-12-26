@@ -15,8 +15,8 @@ read = 2026-11-29
 
 [[crate]]
 name = "lamfat"
-version = "0.4.3"
-read = 2026-11-29
+version = "0.5.0"
+read = 2026-12-26
 
 [[crate]]
 name = "embedded-sdmmc"
@@ -25,10 +25,10 @@ read = 2026-11-29
 
 [[crate]]
 name = "hadris-fat"
-version = "3.0.0-rc.4"
-read = 2026-11-29
+version = "3.0.0-rc.5"
+read = 2026-12-26
 
 [[crate]]
 name = "hadris-fat-raw"
-version = "0.3.1"
-read = 2026-11-29
+version = "0.3.2"
+read = 2026-12-26

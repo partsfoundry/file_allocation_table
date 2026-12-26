@@ -8,15 +8,15 @@ between them needs to know where each one stops.
 - fatfs is the most downloaded FAT crate. It has `std::io` traits, a time provider, code-page
   conversion for short names and years of users. fatfs 0.3.6, its last release (January 2023),
   builds under `no_std` only through `core_io` on a nightly compiler, with `unsafe` code, and needs
-  `alloc` for long names. Its main branch, unreleased but republished as `lamfat` 0.4.3, drops
+  `alloc` for long names. `lamfat` 0.5.0, a maintained fork of its unreleased main branch, drops
   `core_io` and `unsafe`, and writes long names and formats FAT12 with no allocator. Against both,
   this crate adds the proofs, a sector interface in place of I/O traits, and no dependency.
 - embedded-sdmmc 0.10.0 brings a Secure Digital (SD) card driver, a one-block cache and the
   `embedded-io` traits, with no allocator. It takes 512-byte sectors only, refuses FAT12, creates
   only 8.3 names, has no formatter and has `unsafe` code.
-- hadris-fat 3.0.0-rc.4, a release candidate (2.5.0 is stable), is the nearest design and the
+- hadris-fat 3.0.0-rc.5, a release candidate (2.5.0 is stable), is the nearest design and the
   broadest. One crate reads, writes, formats and checks FAT12, FAT16, FAT32 and exFAT, sync or
-  async, and its hadris-fat-raw 0.3.1 holds codecs free of I/O with Kani proofs. Its embedded driver
+  async, and its hadris-fat-raw 0.3.2 holds codecs free of I/O with Kani proofs. Its embedded driver
   and its formatter need no allocator, but that driver takes 512-byte blocks only, and the `FatFs`
   driver for other sizes needs `alloc`. hadris-fat-raw implements bytemuck's `unsafe` marker
   traits, and neither package holds a falsification patch. This crate adds sectors up to 4,096 bytes

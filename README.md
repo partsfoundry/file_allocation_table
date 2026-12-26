@@ -293,8 +293,8 @@ are in
 
 ## How it differs from fatfs, embedded-sdmmc and hadris-fat
 
-`fatfs` 0.3.6, `lamfat` 0.4.3, `embedded-sdmmc` 0.10.0, `hadris-fat` 3.0.0-rc.4 and
-`hadris-fat-raw` 0.3.1 are the crates this one differs from, each read at the version named.
+`fatfs` 0.3.6, `lamfat` 0.5.0, `embedded-sdmmc` 0.10.0, `hadris-fat` 3.0.0-rc.5 and
+`hadris-fat-raw` 0.3.2 are the crates this one differs from, each read at the version named.
 [`docs/how-it-differs.md`](https://github.com/partsfoundry/file_allocation_table/blob/main/docs/how-it-differs.md)
 says where each one stops and what this crate lacks.
 

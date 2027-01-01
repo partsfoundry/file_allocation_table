@@ -47,7 +47,7 @@ embedded-io = { version = "0.7", optional = true, default-features = false }
 # republished on crates.io as `lamfat` (MIT). Pinned to one version, and its checksum is in
 # Cargo.lock. It never builds into anything that ships; deny.toml refuses it to every other crate.
 [dev-dependencies]
-lamfat = "=0.4.3"
+lamfat = "=0.5.0"
 
 # Decompresses tests/fixtures/macos/*.zst, the two images a macOS host wrote. Pure Rust, MIT, and
 # a dev-dependency only, like `lamfat`.
